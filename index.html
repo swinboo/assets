@@ -16,10 +16,12 @@
   <link rel="stylesheet" href="styles.css">
   <script defer src="ledger.js"></script>
   <script defer src="bank-icons.js"></script>
+  <script defer src="database.js"></script>
   <script defer src="app.js"></script>
+  <script defer src="manager.js"></script>
 </head>
 <body>
-  <main>
+  <main inert>
     <header><strong class="brand"><i></i>资产簿</strong>
       <button id="start-ledger" hidden>示例账本　切换至我的账本 →</button>
       <button id="demo-open" hidden>查看示例</button>
@@ -52,6 +54,7 @@
     </div>
     <div class="quick-menu" id="more-menu" popover aria-label="更多">
       <button id="journal-open">历史记录</button>
+      <button id="database-open">数据库管理</button>
       <button id="settings-open">设置</button>
     </div>
   </main>
@@ -128,6 +131,7 @@
         </div>
       </section>
       <div id="balance-fields" class="fields">
+        <label id="entry-note" hidden>变动备注<input id="entry-memo" maxlength="300"></label>
         <label id="amount-label">余额（元）<input name="amount" inputmode="decimal" required maxlength="13" placeholder="0.00"></label>
       </div>
       <p class="help" id="balance-help" hidden></p>
@@ -195,6 +199,47 @@
       <p class="field-error" role="alert" id="filter-error" hidden></p>
       <div class="choices"><button type="button" id="clear-filter">重置</button><button type="submit">应用</button></div>
     </form>
+  </dialog>
+  <dialog id="database" aria-label="数据库管理">
+    <div class="dialog-heading"><h2>数据库管理</h2><button class="close" aria-label="关闭">×</button></div>
+    <div class="row db-caption"><span>个人账本 · IndexedDB</span><button id="db-backup">备份与恢复</button></div>
+    <div class="segmented" id="db-tabs"><button aria-pressed="true">余额记录</button><button>账户</button><button>自动记</button></div>
+    <div class="row db-tools"><input type="search" id="db-query" placeholder="搜索账户、类型或备注" aria-label="搜索数据库"><button id="db-filter">筛选</button></div>
+    <div class="row db-controls"><small id="db-count"></small>
+      <select id="db-sort" aria-label="排序"><option value="new">最新优先</option><option value="old">最早优先</option><option value="high">金额从高到低</option><option value="low">金额从低到高</option><option value="name">名称 A–Z</option></select>
+      <button id="db-add">＋ 新增</button>
+    </div>
+    <div id="db-list"></div>
+  </dialog>
+  <dialog id="db-limits" aria-label="数据库筛选">
+    <div class="dialog-heading"><h2>筛选</h2><button class="close" aria-label="关闭">×</button></div>
+    <form id="db-range">
+      <label>账户<select name="owner"></select></label>
+      <label>分类<select name="kind"><option value="">全部分类</option></select></label>
+      <div class="db-grid"><label>开始日期<input type="date" name="from"></label><label>结束日期<input type="date" name="to"></label></div>
+      <div class="db-grid"><label>最低金额（元）<input name="min" inputmode="numbers-and-punctuation" placeholder="不限"></label><label>最高金额（元）<input name="max" inputmode="numbers-and-punctuation" placeholder="不限"></label></div>
+      <p id="db-rule"></p>
+      <div class="dialog-actions"><button type="button" id="db-reset" class="secondary">重置</button><button class="primary">应用</button></div>
+    </form>
+  </dialog>
+  <dialog id="db-info" aria-label="记录详情">
+    <div class="dialog-heading"><h2 id="db-title"></h2><button class="close" aria-label="关闭">×</button></div>
+    <p id="db-label"></p><pre id="db-json"></pre>
+    <div class="dialog-actions"><button class="danger" id="db-delete">删除</button><button class="primary" id="db-edit">修改</button></div>
+  </dialog>
+  <dialog id="db-pick" aria-label="选择账户">
+    <div class="dialog-heading"><h2>选择账户</h2><button class="close" aria-label="关闭">×</button></div>
+    <div id="db-owners"></div>
+  </dialog>
+  <dialog id="db-files" aria-label="备份与恢复">
+    <div class="dialog-heading"><h2>备份与恢复</h2><button class="close" aria-label="关闭">×</button></div>
+    <strong id="db-total"></strong>
+    <p>备份包含全部个人账户、记录、自动记和设置，不受筛选影响。JSON 文件未加密，请妥善保存。</p>
+    <div class="row"><button class="secondary" id="db-share">分享 / 存储到文件</button><button class="primary" id="db-download">下载备份</button></div>
+    <details><summary>查看设置 JSON</summary><pre id="db-prefs"></pre></details>
+    <h3>从文件恢复</h3><p>将覆盖本机个人账本，建议先保存一份当前备份。</p>
+    <input type="file" id="db-file" aria-label="选择备份" accept=".json,application/json">
+    <p id="db-preview" role="status"></p><button id="db-restore" class="primary" hidden>确认覆盖并恢复</button>
   </dialog>
   <div id="toast" role="status" class="toast" hidden></div>
 </body>

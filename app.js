@@ -2,7 +2,6 @@
 
 const { categories, localDay, asDate, validDay, parseAmount, validateLedger, timeline, atDay, monthly, dayOffset, monthOffset, sampleLedger } = Ledger;
 const $ = id => document.getElementById(id);
-const storageKey = "zichanbu.ledger.v1";
 const today = () => localDay();
 
 let personal = { version: 1, accounts: [] };
@@ -14,32 +13,21 @@ let editingDay = null, editingIndex = -1;
 let editorMode = "new";
 let toastTimer;
 
-try {
-  const stored = localStorage.getItem(storageKey);
-  if (stored === null) showingSample = true;
-  else personal = validateLedger(JSON.parse(stored), today());
-} catch {
-  showingSample = true;
-  storageBlocked = true;
-}
-
+let saving = false;
+const prefs = () => ({masked,fold:$("fold-setting").checked});
 function currentLedger() {
   return showingSample ? sample : personal;
 }
 
-function persist(next) {
+async function persist(next, options = prefs()) {
   const checked = validateLedger(next, today());
-  if (showingSample) {
-    sample = checked;
-    return;
-  }
+  if (showingSample) { sample = checked; return; }
+  if (storageBlocked || saving) throw new Error("暂时无法保存，请刷新后重试。");
+  saving = true;
   try {
-    localStorage.setItem(storageKey, JSON.stringify(checked));
-  } catch {
-    throw new Error("浏览器无法保存这次更改。请检查存储权限或剩余空间。");
-  }
-  personal = checked;
-  storageBlocked = false;
+    await AssetDB.save(personal,checked,options);
+    personal = checked;
+  } finally { saving = false; }
 }
 
 function element(tag, className, content) {
@@ -62,7 +50,7 @@ function notify(content) {
 
 
 let masked = false;
-try { masked = localStorage.getItem("asset-mask") === "1"; } catch {}
+
 let series = [];
 let chartSeries = [];
 let selectedProvider = "";
@@ -81,6 +69,7 @@ const icons = {
   more: "M4 12h.5 M12 12h.5 M20 12h.5",
   journal: "M3 10a9 9 0 1 1 1 7 M3 4v6h6 M12 7v5l4 2",
   flows: "M6 4v16l-4-4 M6 20l4-4 M18 20V4l-4 4 M18 4l4 4",
+  database: "M3 6a9 4 0 1 0 18 0a9 4 0 1 0-18 0v12a9 4 0 0 0 18 0V6M3 12a9 4 0 0 0 18 0",
   settings: "M4 6h7m4 0h5 M4 18h3m4 0h9 M15 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0 M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
   trend: "M2 17l7-8 5 5 8-10",
   monthly: "M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16 M8 15h4",
@@ -289,6 +278,7 @@ function render() {
   if ($("breakdown").open) renderBreakdown($("breakdown").dataset.category);
   refreshCharts();
   $("mask-setting").checked = masked;
+  if ($("database").open) refreshDatabase();
   if ($("journal").open) renderJournal();
   if ($("flows").open) renderFlows();
   if ($("monthly").open) showMonths($("month").value);
@@ -430,6 +420,8 @@ function openEditor(mode, id = null, entry = null) {
   $("editor-title").textContent = mode === "new" ? "新建账户" : mode === "identity" ? "编辑账户" : "更新余额 · " + account.name;
   $("identity-fields").hidden = !useIdentity;
   $("balance-fields").hidden = !useBalance;
+  $("entry-note").hidden = mode !== "balance";
+  $("entry-memo").value = entry?.memo || "";
   editingDay = entry?.day ?? null;
   message($("balance-help"), editingDay ? "正在更正 " + editingDay + " 的余额" : "");
   $("delete-account").hidden = mode !== "identity";
@@ -456,7 +448,7 @@ function updateAmountLabel() {
   $("amount-label").firstChild.textContent = editor.classList.contains("bank-form") ? "金额" : debt ? "未偿还金额 CNY" : "金额 CNY";
 }
 
-form.addEventListener("submit", event => {
+form.addEventListener("submit", async event => {
   event.preventDefault();
   const next = structuredClone(currentLedger());
   const name = fields.name.value.trim() || defaultName();
@@ -482,9 +474,10 @@ form.addEventListener("submit", event => {
       return;
     }
     const record = priced ? { day, cents, quantity, price } : { day, cents };
+    if (editorMode === "balance") record.memo = $("entry-memo").value.trim();
     if (editingIndex >= 0) {
       const old = account.records[editingIndex];
-      account.records[editingIndex] = {...record, time:old.time, memo:old.memo};
+      account.records[editingIndex] = {...record, time:old.time, auto:old.auto};
     } else account.records.push({...record, time:clockTime()});
   }
   if (storageBlocked && !showingSample) {
@@ -492,7 +485,7 @@ form.addEventListener("submit", event => {
     return;
   }
   try {
-    persist(next);
+    await persist(next);
     collapsed.delete(account.category);
     editor.close();
     $("picker").close();
@@ -505,13 +498,13 @@ form.addEventListener("submit", event => {
   }
 });
 
-$("delete-account").addEventListener("click", () => {
+$("delete-account").addEventListener("click", async () => {
   const account = currentLedger().accounts.find(item => item.id === activeId);
   if (!confirm("删除「" + account.name + "」及其全部余额记录？历史净资产也会随之重新计算。")) return;
   const next = { version: 1, accounts: currentLedger().accounts.filter(item => item.id !== activeId) };
   try {
     if (storageBlocked && !showingSample) throw new Error("本机账本读取失败，已暂停写入。请检查浏览器存储权限并刷新。");
-    persist(next);
+    await persist(next);
     editor.close();
     render();
     $("detail").close();
@@ -542,18 +535,15 @@ function openPicker() {
   }
   $("picker").showModal();
 }
-function switchLedger(demo) {
+async function switchLedger(demo) {
+  if (saving || storageBlocked) return;
   showingSample = demo;
-  if (!demo) catchUp();
+  if (!demo) await catchUp();
   resetGroups();
   render();
   window.scrollTo(0, 0);
 }
-$("start-ledger").onclick = () => {
-  switchLedger(false);
-  if (storageBlocked || personal.accounts.length) return;
-  try { persist(personal); } catch (error) { message($("storage-error"), error.message); }
-};
+$("start-ledger").onclick = () => switchLedger(false);
 $("demo-open").onclick = () => switchLedger(true);
 $("add-account").onclick = openPicker;
 $("edit-account").onclick = () => openEditor("identity", activeId);
@@ -566,9 +556,9 @@ $("editor-close").onclick = () => {
     chooseProvider(type, provider => beginAccount(key, type, provider));
   }
 };
-$("privacy").onclick = () => {
-  masked = !masked;
-  saveSetting("asset-mask",masked);
+$("privacy").onclick = async () => {
+  const next = !masked;
+  if (await saveSetting({...prefs(),masked:next})) masked = next;
   render();
 };
 $("toggle-all").onclick = () => {
@@ -601,18 +591,6 @@ for (const id of ["pairs", "ranges"]) {
   });
 }
 new ResizeObserver(refreshCharts).observe($("chart"));
-window.addEventListener("storage", event => {
-  if (event.key === "asset-mask") { masked = event.newValue === "1"; filterSheet.close(); $("detail").close(); }
-  else if (event.key === storageKey || event.key === null) {
-    try {
-      personal = event.newValue === null ? { version: 1, accounts: [] } : validateLedger(JSON.parse(event.newValue), today());
-      storageBlocked = false;
-      if (!showingSample) { filterSheet.close(); editor.close(); $("detail").close(); }
-    } catch { storageBlocked = true; }
-  } else return;
-  render();
-});
-
 const bankAliases = {
   工商银行:"中国工商银行", 工行:"中国工商银行", 农业银行:"中国农业银行", 农行:"中国农业银行",
   建设银行:"中国建设银行", 建行:"中国建设银行", 中行:"中国银行", 交行:"交通银行", 招行:"招商银行",
@@ -792,21 +770,21 @@ $("provider").onclick = () => chooseProvider(fields.subtype.value, name => {
 fields.instrument.oninput = () => { fields.name.placeholder = "默认使用" + defaultName(); };
 fields.calculate.onchange = fields.price.oninput = fields.quantity.oninput = updateValue;
 fields.repeat.onchange = updateRule;
-function catchUp() {
+async function catchUp() {
   if (showingSample || storageBlocked) return;
   const next = structuredClone(personal);
   const result = Ledger.applyRecurring(next, today());
   if (!result.changed) return;
   try {
-    persist(next);
+    await persist(next);
     if (result.skipped) message($("auto-warning"), "因余额不足或超出限额，已跳过 " + result.skipped + " 笔自动记。");
   } catch (error) {
     message($("auto-warning"), error.message);
   }
 }
-document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !editor.open && !detail.open) {
-    catchUp();
+document.addEventListener("visibilitychange", async () => {
+  if (!document.hidden && !saving && !$("database").open && !editor.open && !detail.open) {
+    await catchUp();
     render();
   }
 });
@@ -845,7 +823,7 @@ function openDetail(id) {
   if (!detail.open) detail.showModal();
   detail.scrollTop = 0;
 }
-function removeEntry(account, index) {
+async function removeEntry(account, index) {
   const record = account.records[index];
   if (account !== selectedAccount()) return;
   const effect = account.records.length === 1
@@ -861,7 +839,7 @@ function removeEntry(account, index) {
   if (records[index]) delete records[index].action;
   try {
     if (storageBlocked && !showingSample) throw new Error("本机账本读取失败，已暂停写入。");
-    persist(next);
+    await persist(next);
   } catch (error) { alert(error.message); return; }
   const offset = detail.scrollTop;
   if (!records.length) historyFilter = null;
@@ -1108,7 +1086,7 @@ function previewChange() {
   $("preview").textContent = !raw || raw.endsWith(".") ? "" : valid ? "修改后 ¥"+formatMoney(record.cents) : "请检查输入，余额和份额不能为负或超出限额。";
   return valid ? record : null;
 }
-$("change-form").onsubmit = event => {
+$("change-form").onsubmit = async event => {
   event.preventDefault();
   const record = previewChange();
   if (!record) return;
@@ -1116,26 +1094,28 @@ $("change-form").onsubmit = event => {
   next.accounts.find(a=>a.id===activeId).records.push(record);
   try {
     if (storageBlocked && !showingSample) throw new Error("本机账本读取失败，已暂停写入。");
-    persist(next);
+    await persist(next);
     render();
     openDetail(activeId);
   } catch(error) { message($("detail-error"),error.message); }
 };
 
 
-function saveSetting(key,value) {
+async function saveSetting(options) {
   try {
-    localStorage.setItem(key,value ? "1" : "0");
+    if (storageBlocked) throw new Error("数据库不可用");
+    await AssetDB.save(personal,personal,options);
     message($("settings-error"));
-  } catch { message($("settings-error"),"无法保存设置，本次更改仅在当前页面生效。"); }
+    return true;
+  } catch (err) { message($("settings-error"),err.message); notify(err.message); return false; }
 }
 function resetGroups() {
   collapsed.clear();
   if ($("fold-setting").checked) for (const key of Object.keys(categories)) collapsed.add(key);
 }
-try { $("fold-setting").checked = localStorage.getItem("asset-fold") === "1"; } catch {}
-$("fold-setting").onchange = () => {
-  saveSetting("asset-fold",$("fold-setting").checked);
+$("fold-setting").onchange = async () => {
+  const fold = $("fold-setting").checked;
+  if (!await saveSetting(prefs())) $("fold-setting").checked = !fold;
   resetGroups();
   renderGroups();
 };
@@ -1245,6 +1225,16 @@ function renderFlows() {
     area.append(block);
   }
 }
-resetGroups();
-catchUp();
-render();
+async function initialize() {
+  try {
+    const data = await AssetDB.open();
+    personal = data.book;
+    masked = data.prefs.masked;
+    $("fold-setting").checked = data.prefs.fold;
+    await catchUp();
+  } catch { storageBlocked = true; }
+  resetGroups();
+  render();
+  document.querySelector("main").inert = false;
+}
+initialize();

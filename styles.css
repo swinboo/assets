@@ -352,3 +352,29 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
 .signed-limit:focus-within { outline:1px solid var(--accent) }
 
 .signed-limit input:focus { outline:none }
+
+/* Personal database */
+#database { height:94dvh; background:#111113 }
+#database .dialog-heading { margin-bottom:10px }
+.db-caption,#db-files p,#db-rule,#db-label,.db-empty { color:var(--soft); font-size:14px }
+.db-caption button,#db-filter,#db-add,#db-files summary { color:var(--accent); font-size:15px; min-height:44px; flex:none }
+#db-tabs { margin:4px 0 14px }
+.db-tools input { margin:0; flex:1; border:none; background:#232327; padding-inline:14px }
+#db-filter { min-width:52px; border-radius:12px; background:#252934 }
+.db-controls { margin:10px 0; color:var(--soft); gap:4px }
+#db-sort { width:auto; flex:0 1 auto; margin:0; font-size:14px; background:transparent; border:none; padding:0 }
+#db-add { background:var(--accent); color:#101326; border-radius:22px; padding:0 13px; font-weight:600 }
+.db-item { display:block; text-align:left; background:#202023; border-radius:16px; padding:14px; margin:0 0 9px; width:100%; overflow-wrap:anywhere }
+.db-item strong { font-weight:500; min-width:0 }
+.db-item b { color:var(--category); font-variant-numeric:tabular-nums; flex:none; max-width:64% }
+.db-item small { display:block; color:#ababba; margin-top:5px }
+.db-empty { text-align:center; padding:45px 0 }
+.db-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px }
+#db-range label { display:block; min-width:0; margin-bottom:12px }
+#db-range input[type=date] { appearance:none; max-width:100%; font-size:14px }
+#db-files p,#db-files details { margin:16px 0 }
+#db-files .row { flex-wrap:wrap }
+#db-files button { margin-left:0; min-height:44px }
+#db-files pre,#db-info pre { font:14px/1.6 ui-monospace,monospace; background:#08080a; color:#c4d5ff; padding:14px; border-radius:14px; white-space:pre-wrap; overflow-wrap:anywhere }
+#db-info h2 { min-width:0 }
+#db-delete { padding:10px }
