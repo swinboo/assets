@@ -188,32 +188,7 @@
     return { startValue: atDay(series, dayOffset(first, -1)), endValue: atDay(series, end), end };
   }
 
-  function sampleLedger(today) {
-    const dates = [-6, -5, -4, -3, -2, -1, 0].map(offset => monthOffset(today, offset));
-    const examples = [
-      ["工资卡", "cash", [30500, 33200, 30200, 41000, 37200, 45600]],
-      ["备用金", "cash", [28000, 30000, 32000, 32400, 35000, 40000]],
-      ["指数基金", "investment", [105000, 111000, 132000, 119000, 149000, 168800]],
-      ["车辆估值", "property", [82000, 81500, 81000, 80100, 79000, 78800]],
-      ["信用卡", "debt", [3900, 3400, 5600, 7600, 5200, 4550]],
-      ["车贷", "debt", [31700, 30000, 28100, 26300, 24100, 22000]]
-    ];
-    return {
-      version: 1,
-      accounts: examples.map(([name, category, amounts], index) => ({
-        id: "demo-" + index,
-        provider: index === 0 ? "招商银行" : "",
-        name,
-        category,
-        subtype: ["储蓄卡", "现金", "投资基金", "汽车", "信用卡", "贷款"][index],
-        records: [Math.round(amounts[0] * 0.96), ...amounts].map((amount, month) => ({
-          day: dates[month], cents: amount * 100
-        }))
-      }))
-    };
-  }
-
-  const ledger = { categories, localDay, asDate, validDay, parseAmount, validateLedger, timeline, atDay, monthly, dayOffset, monthOffset, sampleLedger, banks, providers, holdings, valuation, applyRecurring };
+  const ledger = { categories, localDay, asDate, validDay, parseAmount, validateLedger, timeline, atDay, monthly, dayOffset, monthOffset, banks, providers, holdings, valuation, applyRecurring };
   if (typeof module === "object" && module.exports) module.exports = ledger;
   else root.Ledger = ledger;
 })(globalThis);

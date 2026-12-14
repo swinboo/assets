@@ -15,7 +15,6 @@ const refreshDatabase = (() => {
 
   $("database-open").onclick = () => {
     if (storageBlocked) return alert("数据库不可用，请先刷新页面。");
-    if (showingSample) return alert("请先切换至我的账本。数据库管理只操作个人数据。");
     if (masked) return alert("数据库管理会显示原始金额。请先在首页关闭隐藏金额。");
     page.showModal();
     choose(0);
@@ -218,7 +217,7 @@ const refreshDatabase = (() => {
     changes.onmessage = async () => {
       if (await AssetDB.isCurrent()) return;
       if ($("db-files").open) $("db-files").close();
-      if (!document.querySelector("dialog[open]") && !showingSample && !saving) location.reload();
+      if (!document.querySelector("dialog[open]") && !saving) location.reload();
       else notify("其他窗口已更新账本，请刷新页面。");
     };
     window.addEventListener("ledger-saved",()=>changes.postMessage("updated"));

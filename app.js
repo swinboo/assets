@@ -1,12 +1,10 @@
 "use strict";
 
-const { categories, localDay, asDate, validDay, parseAmount, validateLedger, timeline, atDay, monthly, dayOffset, monthOffset, sampleLedger } = Ledger;
+const { categories, localDay, asDate, validDay, parseAmount, validateLedger, timeline, atDay, monthly, dayOffset, monthOffset } = Ledger;
 const $ = id => document.getElementById(id);
 const today = () => localDay();
 
 let personal = { version: 1, accounts: [] };
-let sample = sampleLedger(today());
-let showingSample = false;
 let storageBlocked = false;
 let activeId = null;
 let editingDay = null, editingIndex = -1;
@@ -15,13 +13,8 @@ let toastTimer;
 
 let saving = false;
 const prefs = () => ({masked,fold:$("fold-setting").checked});
-function currentLedger() {
-  return showingSample ? sample : personal;
-}
-
 async function persist(next, options = prefs()) {
   const checked = validateLedger(next, today());
-  if (showingSample) { sample = checked; return; }
   if (storageBlocked || saving) throw new Error("暂时无法保存，请刷新后重试。");
   saving = true;
   try {
@@ -107,7 +100,7 @@ function action(parent, label, fn, cls = "") {
 function renderGroups() {
   const list = $("account-list");
   list.replaceChildren();
-  const accounts = currentLedger().accounts;
+  const accounts = personal.accounts;
   $("toggle-all").hidden = !accounts.length;
   if (!accounts.length) action(list, "＋ 添加第一个账户", openPicker, "empty");
   for (const [key, group] of Object.entries(categories)) {
@@ -204,7 +197,7 @@ function renderBreakdown(key) {
   rankLabels.disconnect();
   const page = $("breakdown");
   const group = categories[key];
-  const accounts = currentLedger().accounts
+  const accounts = personal.accounts
     .filter(a => a.category === key && a.included !== false)
     .map(a => ({name:a.name, subtype:a.subtype, cents:latestBalance(a).cents}))
     .filter(a => a.cents > 0)
@@ -261,11 +254,9 @@ function renderBreakdown(key) {
   highlight(-1);
 }
 function render() {
-  const { accounts } = currentLedger();
+  const { accounts } = personal;
   series = timeline(accounts);
   const values = series.at(-1) || { assets: 0, debt: 0, net: 0 };
-  $("start-ledger").hidden = !showingSample;
-  $("demo-open").hidden = showingSample;
   message($("storage-error"), storageBlocked ? "本机账本读取失败，已暂停写入。请检查浏览器存储权限并刷新。" : "");
   $("privacy").replaceChildren(icon("eye"));
   $("privacy").setAttribute("aria-label", masked ? "显示金额" : "隐藏金额");
@@ -414,7 +405,7 @@ const fields = form.elements;
 function openEditor(mode, id = null, entry = null) {
   activeId = id;
   editorMode = mode;
-  const account = currentLedger().accounts.find(item => item.id === id);
+  const account = personal.accounts.find(item => item.id === id);
   const useIdentity = mode !== "balance";
   const useBalance = mode !== "identity";
   $("editor-title").textContent = mode === "new" ? "新建账户" : mode === "identity" ? "编辑账户" : "更新余额 · " + account.name;
@@ -450,7 +441,7 @@ function updateAmountLabel() {
 
 form.addEventListener("submit", async event => {
   event.preventDefault();
-  const next = structuredClone(currentLedger());
+  const next = structuredClone(personal);
   const name = fields.name.value.trim() || defaultName();
   let account = next.accounts.find(item => item.id === activeId);
   if (editorMode === "new") {
@@ -480,7 +471,7 @@ form.addEventListener("submit", async event => {
       account.records[editingIndex] = {...record, time:old.time, auto:old.auto};
     } else account.records.push({...record, time:clockTime()});
   }
-  if (storageBlocked && !showingSample) {
+  if (storageBlocked) {
     message($("form-error"), "本机账本读取失败，已暂停写入。请检查浏览器存储权限并刷新。");
     return;
   }
@@ -492,18 +483,18 @@ form.addEventListener("submit", async event => {
     $("provider-picker").close();
     render();
     if ($("detail").open) openDetail(activeId);
-    notify(showingSample ? "示例账本已更新" : "已保存");
+    notify("已保存");
   } catch (error) {
     message($("form-error"), error.message);
   }
 });
 
 $("delete-account").addEventListener("click", async () => {
-  const account = currentLedger().accounts.find(item => item.id === activeId);
+  const account = personal.accounts.find(item => item.id === activeId);
   if (!confirm("删除「" + account.name + "」及其全部余额记录？历史净资产也会随之重新计算。")) return;
-  const next = { version: 1, accounts: currentLedger().accounts.filter(item => item.id !== activeId) };
+  const next = { version: 1, accounts: personal.accounts.filter(item => item.id !== activeId) };
   try {
-    if (storageBlocked && !showingSample) throw new Error("本机账本读取失败，已暂停写入。请检查浏览器存储权限并刷新。");
+    if (storageBlocked) throw new Error("本机账本读取失败，已暂停写入。请检查浏览器存储权限并刷新。");
     await persist(next);
     editor.close();
     render();
@@ -535,16 +526,6 @@ function openPicker() {
   }
   $("picker").showModal();
 }
-async function switchLedger(demo) {
-  if (saving || storageBlocked) return;
-  showingSample = demo;
-  if (!demo) await catchUp();
-  resetGroups();
-  render();
-  window.scrollTo(0, 0);
-}
-$("start-ledger").onclick = () => switchLedger(false);
-$("demo-open").onclick = () => switchLedger(true);
 $("add-account").onclick = openPicker;
 $("edit-account").onclick = () => openEditor("identity", activeId);
 $("editor-cancel").onclick = () => editor.close();
@@ -562,7 +543,7 @@ $("privacy").onclick = async () => {
   render();
 };
 $("toggle-all").onclick = () => {
-  if (currentLedger().accounts.some(a => collapsed.has(a.category))) collapsed.clear();
+  if (personal.accounts.some(a => collapsed.has(a.category))) collapsed.clear();
   else for (const key of Object.keys(categories)) collapsed.add(key);
   renderGroups();
 };
@@ -771,7 +752,7 @@ fields.instrument.oninput = () => { fields.name.placeholder = "默认使用" + d
 fields.calculate.onchange = fields.price.oninput = fields.quantity.oninput = updateValue;
 fields.repeat.onchange = updateRule;
 async function catchUp() {
-  if (showingSample || storageBlocked) return;
+  if (storageBlocked) return;
   const next = structuredClone(personal);
   const result = Ledger.applyRecurring(next, today());
   if (!result.changed) return;
@@ -805,7 +786,7 @@ function holdingText(record) {
 }
 const detail = $("detail");
 let historyFilter = null, adjusting = false, negative = false, units = false;
-function selectedAccount() { return currentLedger().accounts.find(a => a.id === activeId); }
+function selectedAccount() { return personal.accounts.find(a => a.id === activeId); }
 function openDetail(id) {
   if (!detail.open || activeId !== id) historyFilter = null;
   activeId = id;
@@ -832,13 +813,13 @@ async function removeEntry(account, index) {
     ? "余额将回到上一笔的 " + formatMoney(account.records[index - 1].cents) + " 元。"
     : "后续余额保持不变，变动额会重新计算。";
   if (!confirm("删除「" + account.name + "」" + record.day + " " + (record.time || "") + " 的这笔记录？\n" + effect)) return;
-  const next = structuredClone(currentLedger());
+  const next = structuredClone(personal);
   const records = next.accounts.find(a => a.id === account.id).records;
   records.splice(index,1);
   // The next snapshot now compares with a different baseline.
   if (records[index]) delete records[index].action;
   try {
-    if (storageBlocked && !showingSample) throw new Error("本机账本读取失败，已暂停写入。");
+    if (storageBlocked) throw new Error("本机账本读取失败，已暂停写入。");
     await persist(next);
   } catch (error) { alert(error.message); return; }
   const offset = detail.scrollTop;
@@ -1090,10 +1071,10 @@ $("change-form").onsubmit = async event => {
   event.preventDefault();
   const record = previewChange();
   if (!record) return;
-  const next = structuredClone(currentLedger());
+  const next = structuredClone(personal);
   next.accounts.find(a=>a.id===activeId).records.push(record);
   try {
-    if (storageBlocked && !showingSample) throw new Error("本机账本读取失败，已暂停写入。");
+    if (storageBlocked) throw new Error("本机账本读取失败，已暂停写入。");
     await persist(next);
     render();
     openDetail(activeId);
@@ -1141,7 +1122,7 @@ function renderJournal() {
   list.replaceChildren();
   const query = $("journal-search").value.trim().toLowerCase();
   const entries = [];
-  for (const account of currentLedger().accounts) {
+  for (const account of personal.accounts) {
     if (!account.name.toLowerCase().includes(query)) continue;
     account.records.forEach((record,index) => entries.push({account,record,index}));
   }
@@ -1191,7 +1172,7 @@ function renderFlows() {
   });
   const kind = flowKind ? "investment" : "cash";
   let up=0, down=0;
-  for (const account of currentLedger().accounts) {
+  for (const account of personal.accounts) {
     if (account.category !== kind) continue;
     const records = account.records;
     for (let i=records.length-1;i>0;i--) {

@@ -23,8 +23,6 @@
 <body>
   <main inert>
     <header><strong class="brand"><i></i>资产簿</strong>
-      <button id="start-ledger" hidden>示例账本　切换至我的账本 →</button>
-      <button id="demo-open" hidden>查看示例</button>
     </header>
     <p id="auto-warning" hidden></p>
     <p id="storage-error" role="alert" hidden></p>
@@ -93,7 +91,7 @@
     <div class="dialog-heading"><h2 id="settings-title">设置</h2><button class="close" aria-label="关闭">×</button></div>
     <label class="row panel">隐藏金额<input type="checkbox" id="mask-setting"></label>
     <label class="row panel">打开账本时收起全部分组<input type="checkbox" id="fold-setting"></label>
-    <p>设置保存在当前浏览器，对示例账本和个人账本都生效。</p>
+    <p>设置仅保存在当前设备的个人账本中。</p>
     <section id="install-info" hidden>
       <h3>资产簿 · 主屏幕应用</h3>
       <p id="offline-state" role="status">正在准备离线资源…</p>
