@@ -17,6 +17,7 @@
   <script defer src="ledger.js"></script>
   <script defer src="bank-icons.js"></script>
   <script defer src="database.js"></script>
+  <script defer src="interactions.js"></script>
   <script defer src="app.js"></script>
   <script defer src="manager.js"></script>
 </head>
@@ -37,7 +38,7 @@
         
         
       </section>
-      <section id="accounts"><div class="row"><h2>我的账户</h2><button id="toggle-all"></button></div>
+      <section id="accounts" aria-label="账户分组">
         <div id="account-list"></div>
       </section>
     </div>
@@ -158,6 +159,20 @@
       </div>
     </form>
 
+  </dialog>
+  <dialog id="account-actions" aria-labelledby="quick-title">
+    <div class="dialog-heading"><h2 id="quick-title"></h2><button class="close" aria-label="关闭">×</button></div>
+    <div class="action-list">
+      <button id="quick-amount">修改余额</button>
+      <button id="quick-edit">编辑账户</button>
+      <button id="quick-sort">调整排序</button>
+    </div>
+  </dialog>
+  <dialog id="order-sheet" aria-labelledby="order-title">
+    <div class="dialog-heading"><button class="close" aria-label="取消排序">×</button><h2 id="order-title">调整排序</h2><button id="order-save">完成</button></div>
+    <p id="order-help"></p>
+    <div id="order-list"></div>
+    <p id="order-error" role="alert" hidden></p>
   </dialog>
   <dialog id="detail" aria-labelledby="account-title">
     <div class="detail-top">

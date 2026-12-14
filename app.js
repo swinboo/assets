@@ -97,11 +97,23 @@ function action(parent, label, fn, cls = "") {
   parent.append(button);
   return button;
 }
+// Keep rows mounted so rapid taps reverse the current transition in place.
+function foldPanel(parent) {
+  const panel = element("div","fold-panel");
+  const content = element("div","fold-content");
+  panel.inert = true;
+  panel.append(content);
+  parent.append(panel);
+  return content;
+}
+function expandPanel(button, expanded) {
+  button.setAttribute("aria-expanded",expanded);
+  button.nextElementSibling.inert = !expanded;
+}
 function renderGroups() {
   const list = $("account-list");
   list.replaceChildren();
   const accounts = personal.accounts;
-  $("toggle-all").hidden = !accounts.length;
   if (!accounts.length) action(list, "＋ 添加第一个账户", openPicker, "empty");
   for (const [key, group] of Object.entries(categories)) {
     const items = accounts.filter(account => account.category === key);
@@ -109,39 +121,40 @@ function renderGroups() {
     const block = element("section", "group");
     block.id = "group-" + key;
     block.style.setProperty("--color", group.color);
-    const rail = action(block, "", () => $("allocation").showModal(), "allocation-rail");
+    const rail = action(block, "", () => revealAllocation(rail), "allocation-rail");
     rail.title = "查看资产分配比";
     rail.setAttribute("aria-label", group.label + "，查看资产分配比");
     rail.setAttribute("aria-haspopup", "dialog");
-    const expanded = !collapsed.has(key);
     const head = action(block, "", () => {
-      if (expanded) collapsed.add(key);
-      else collapsed.delete(key);
-      renderGroups();
+      if (collapsed.has(key)) collapsed.delete(key);
+      else collapsed.add(key);
+      expandPanel(head,!collapsed.has(key));
     }, "group-head");
-    head.setAttribute("aria-expanded", expanded);
-    head.append(icon(key), element("strong", "", group.label), element("small", "", items.length + " 个"),
-      element("b", "", money(series.at(-1)?.[key] ?? 0)), element("span", "arrow", "⌄"));
-    if (!expanded) {
-      const newest = items.map(a => a.records.at(-1)).filter(Boolean).sort((a,b) => a.day.localeCompare(b.day)).at(-1);
-      const names = element("div");
-      names.append(element("strong","",group.label), element("small","",items.map(a => a.name).join("、")),element("span","dots","•••"));
-      const totals = element("div");
-      totals.append(element("b","",money(series.at(-1)?.[key] ?? 0)),element("small","",when(newest)));
-      head.replaceChildren(names,totals);
-    }
-    if (expanded) for (const account of items) {
+    const newest = items.map(a=>a.records.at(-1)).filter(Boolean).sort((a,b)=>a.day.localeCompare(b.day)).at(-1);
+    const title = element("div","group-title");
+    title.append(element("strong","",group.label),element("small","",items.length+" 个"),
+      element("b","",money(series.at(-1)?.[key] ?? 0)));
+    title.lastChild.dataset.amountKey = "group-"+key;
+    const summary = element("div","group-summary");
+    const meta = element("div");
+    meta.append(element("small","",items.map(a=>a.name).join("、")),element("small","",when(newest)),element("span","dots","•••"));
+    summary.append(meta);
+    head.append(title,summary);
+    const rows = foldPanel(block);
+    expandPanel(head,!collapsed.has(key));
+    for (const account of items) {
       const last = latestBalance(account);
-      const row = action(block, "", () => openDetail(account.id), "account-row");
+      const row = action(rows, "", () => openDetail(account.id), "account-row");
       const info = element("div");
       const amount = element("div");
       info.append(element("strong", "", account.name), element("small", "", [holdingText(last) || (account.provider && account.provider !== account.name ? account.provider : account.subtype), account.schedule && "自动记", account.included === false && "不计入图表"].filter(Boolean).join(" · ")));
       amount.append(element("b", "", formatMoney(last.cents)), element("small", "", when(last)));
+      amount.firstChild.dataset.amountKey = "account-"+account.id;
       row.append(accountIcon(account), info, amount);
+      bindAccountPress(row,account.id);
     }
     list.append(block);
   }
-  $("toggle-all").textContent = accounts.some(a => collapsed.has(a.category)) ? "全部展开" : "全部收起";
 }
 function renderAllocation(values) {
   const area = $("allocation-content");
@@ -255,6 +268,7 @@ function renderBreakdown(key) {
 }
 function render() {
   const { accounts } = personal;
+  const previous = captureAmounts();
   series = timeline(accounts);
   const values = series.at(-1) || { assets: 0, debt: 0, net: 0 };
   message($("storage-error"), storageBlocked ? "本机账本读取失败，已暂停写入。请检查浏览器存储权限并刷新。" : "");
@@ -266,6 +280,7 @@ function render() {
   chartSeries = timeline(accounts.filter(account => account.included !== false));
   renderAllocation(chartSeries.at(-1) || { assets: 0 });
   renderGroups();
+  rollChanges(previous);
   if ($("breakdown").open) renderBreakdown($("breakdown").dataset.category);
   refreshCharts();
   $("mask-setting").checked = masked;
@@ -367,7 +382,7 @@ function refreshCharts() {
     line.append(element("b", "", labels[key]), element("span", "", change(initial?.[key], final[key])));
     $("comparison").append(line);
   }
-  draw($("chart"), start, end, keys);
+  transitionChart($("chart"),start+"|"+end+"|"+pair,()=>draw($("chart"), start, end, keys));
 }
 function showMonths(selected) {
   const first = today().slice(0, 7) + "-01";
@@ -508,14 +523,15 @@ $("delete-account").addEventListener("click", async () => {
 function openPicker() {
   $("choices").replaceChildren();
   for (const [key, group] of Object.entries(categories)) {
-    const detail = element("details");
+    const detail = element("div","picker-group");
     detail.style.setProperty("--color", group.color);
-    const heading = element("summary", "group-head");
+    const heading = action(detail,"",()=>expandPanel(heading,heading.getAttribute("aria-expanded")!=="true"),"group-head");
+    heading.setAttribute("aria-expanded","false");
     heading.append(icon(key), element("strong", "", group.label), element("span", "arrow", "⌄"));
-    detail.append(heading);
+    const options = foldPanel(detail);
     for (const type of group.types) {
       const nested = ["网络账户","股票","其他投资"].includes(type);
-      const button = action(detail, type, () => {
+      const button = action(options, type, () => {
         if (nested) chooseProvider(type, provider => beginAccount(key, type, provider));
         else beginAccount(key, type, "");
       }, "type");
@@ -528,7 +544,7 @@ function openPicker() {
 }
 $("add-account").onclick = openPicker;
 $("edit-account").onclick = () => openEditor("identity", activeId);
-$("editor-cancel").onclick = () => editor.close();
+$("editor-cancel").onclick = () => dismissSheet(editor);
 $("editor-close").onclick = () => {
   editor.close();
   const type = fields.subtype.value;
@@ -542,12 +558,24 @@ $("privacy").onclick = async () => {
   if (await saveSetting({...prefs(),masked:next})) masked = next;
   render();
 };
-$("toggle-all").onclick = () => {
-  if (personal.accounts.some(a => collapsed.has(a.category))) collapsed.clear();
-  else for (const key of Object.keys(categories)) collapsed.add(key);
-  renderGroups();
-};
-for (const btn of document.querySelectorAll(".close")) btn.onclick = () => btn.closest("dialog").close();
+// Safari versions without top-layer exit transitions need the dialog open during dismissal.
+function dismissSheet(sheet) {
+  if (sheet.dataset.closing) return;
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      CSS.supports("(transition-behavior:allow-discrete) and (overlay:auto)")) {
+    sheet.close();
+    return;
+  }
+  sheet.dataset.closing = "true";
+  const offset = getComputedStyle(sheet).getPropertyValue("--offset").trim() || "0 48px";
+  const exit = sheet.animate([{opacity:0,translate:offset}],{duration:280,easing:"ease",fill:"forwards"});
+  exit.onfinish = () => {
+    delete sheet.dataset.closing;
+    sheet.close();
+    exit.cancel();
+  };
+}
+for (const btn of document.querySelectorAll(".close")) btn.onclick = () => dismissSheet(btn.closest("dialog"));
 for (const btn of document.querySelectorAll("nav button")) {
   const key = btn.id.split("-")[0];
   btn.prepend(icon(key));
@@ -579,7 +607,14 @@ const bankAliases = {
   浦发银行:"上海浦东发展银行", 浦发:"上海浦东发展银行", 民生银行:"中国民生银行", 光大银行:"中国光大银行",
   广东发展银行:"广发银行", 中信实业银行:"中信银行"
 };
+function walletIcon(name) {
+  if (["微信钱包","微信","微信支付","WeChat"].includes(name)) return "wechat";
+  if (["支付宝","Alipay"].includes(name)) return "alipay";
+  if (/^apple ?pay$/i.test(name)) return "applepay";
+  if (/^paypal$/i.test(name)) return "paypal";
+}
 function accountIcon(account) {
+  if (account.subtype === "网络账户" && !walletIcon(account.provider) && walletIcon(account.name)) return badge(account.name);
   if (account.provider) return badge(account.provider);
   if (account.subtype === "储蓄卡") {
     const bank = Object.hasOwn(bankAliases,account.name) ? bankAliases[account.name] : account.name;
@@ -588,6 +623,13 @@ function accountIcon(account) {
   return icon(account.category);
 }
 function badge(provider) {
+  const wallet = walletIcon(provider);
+  if (wallet) {
+    const image = element("img","wallet-icon "+wallet);
+    image.src = "./"+wallet+".svg";
+    image.alt = "";
+    return image;
+  }
   const bank = Object.hasOwn(bankAliases,provider) ? bankAliases[provider] : provider;
   if (Object.hasOwn(bankIcons,bank)) {
     const mark = element("span","bank-icon");
@@ -596,7 +638,7 @@ function badge(provider) {
     mark.setAttribute("aria-label",provider);
     return mark;
   }
-  const abbr = { 中国工商银行: "工", 中国农业银行: "农", 中国建设银行: "建", 中国银行: "中", 中国邮政储蓄银行: "邮", 招商银行: "招", 支付宝: "支", 微信钱包: "微", 沪深股市: "A", 美股: "US", 港股: "HK" };
+  const abbr = { 中国工商银行: "工", 中国农业银行: "农", 中国建设银行: "建", 中国银行: "中", 中国邮政储蓄银行: "邮", 招商银行: "招", 沪深股市: "A", 美股: "US", 港股: "HK" };
   return element("span", "badge", abbr[provider] || provider.slice(0, 1));
 }
 
@@ -634,6 +676,7 @@ function chooseProvider(type, onSelect) {
         picker.close();
         onSelect(name);
       }, "type");
+      if (name) button.setAttribute("aria-label",name);
       button.prepend(name ? badge(name) : icon("debt"));
     }
   }
@@ -694,7 +737,7 @@ function updateAccountOptions() {
     $("amount-label").firstChild.textContent = "金额";
   }
   $("provider").hidden = bank || !Ledger.providers[type];
-  $("provider").replaceChildren(icon(key), element("strong", "", selectedProvider || (type === "储蓄卡" ? "选择银行（可选）" : "选择" + type)), element("span", "more", "›"));
+  $("provider").replaceChildren(walletIcon(selectedProvider) ? badge(selectedProvider) : icon(key), element("strong", "", selectedProvider || (type === "储蓄卡" ? "选择银行（可选）" : "选择" + type)), element("span", "more", "›"));
   $("editor").style.setProperty("--color", categories[key].color);
   $("instrument-field").hidden = !investment;
   fields.name.placeholder = "默认使用" + defaultName();
@@ -764,7 +807,7 @@ async function catchUp() {
   }
 }
 document.addEventListener("visibilitychange", async () => {
-  if (!document.hidden && !saving && !$("database").open && !editor.open && !detail.open) {
+  if (!document.hidden && !saving && !document.querySelector("dialog[open]")) {
     await catchUp();
     render();
   }
@@ -789,12 +832,14 @@ let historyFilter = null, adjusting = false, negative = false, units = false;
 function selectedAccount() { return personal.accounts.find(a => a.id === activeId); }
 function openDetail(id) {
   if (!detail.open || activeId !== id) historyFilter = null;
+  const previous = detail.open && activeId===id ? $("current").textContent : "";
   activeId = id;
   const account = selectedAccount();
   const last = latestBalance(account);
   detail.style.setProperty("--color", categories[account.category].color);
   $("account-title").replaceChildren(accountIcon(account),document.createTextNode(account.name));
   $("current").textContent = "¥ " + formatMoney(last.cents);
+  rollAmount($("current"),previous);
   $("adjust").textContent = last.quantity != null ? "增减份额" : "增减金额";
   $("keypad").hidden = true;
   $("change-form").hidden = $("cancel-tools").hidden = $("detail-options").hidden = true;
@@ -853,8 +898,11 @@ historyList.addEventListener("pointermove", event => {
     drag.moved=true;
     drag.row.classList.add("dragging");
   }
-  drag.distance=Math.max(0,Math.min(82,drag.start+dx));
-  drag.row.style.width="calc(100% - "+drag.distance+"px)";
+  const travel = Math.max(0,drag.start+dx);
+  // Resistance increases near the end of the track. Only the label stretches past it.
+  drag.distance = drag.start ? Math.min(82,travel) : travel<=56 ? travel : 56 + 26*(1-Math.exp(-(travel-56)/26));
+  drag.item.style.setProperty("--pull",Math.min(12,Math.max(0,travel-82)*.14)+"px");
+  drag.row.style.setProperty("--swipe",drag.distance+"px");
 });
 function endSwipe(event) {
   if (!drag || drag.id !== event.pointerId) return;
@@ -862,7 +910,8 @@ function endSwipe(event) {
   drag=null;
   if (!moved) return;
   row.classList.remove("dragging");
-  row.style.removeProperty("width");
+  row.style.removeProperty("--swipe");
+  item.style.removeProperty("--pull");
   if (event.type==="pointerup") {
     item.classList.toggle("revealed",distance>=36);
     row.dataset.swiped="1";
@@ -1160,6 +1209,7 @@ for (const id of ["flow-kind","flow-range"]) {
     else flowRange=index;
     buttons.forEach(other=>other.setAttribute("aria-pressed",other===button));
     renderFlows();
+    animateFlows();
   });
 }
 function renderFlows() {
@@ -1218,4 +1268,5 @@ async function initialize() {
   render();
   document.querySelector("main").inert = false;
 }
+setupSheets();
 initialize();

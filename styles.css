@@ -23,8 +23,6 @@ h1 { font-size:clamp(34px,10vw,48px); line-height:1.16; letter-spacing:-.04em; p
 .totals div+div { padding-left:20px; border-left:1px solid #343438 }
 .totals b { display:block; font-size:19px; color:white; overflow-wrap:anywhere }
 h2 { font-size:19px; overflow-wrap:anywhere }
-#accounts>.row { padding:6px 0 12px }
-#toggle-all { font-size:13px; color:var(--accent); padding:6px 0 }
 .group { --rail:clamp(40px,12vw,60px); position:relative; margin-left:calc(var(--rail) + 16px - 18px) }
 .allocation-rail { position:absolute; inset:0 auto 0 calc(-1 * var(--rail) - 16px); width:var(--rail); background:var(--color); border-radius:0 30px 30px 0 }
 .group .group-head { padding-inline:14px; gap:6px }
@@ -32,10 +30,10 @@ h2 { font-size:19px; overflow-wrap:anywhere }
 .group .account-row { padding-inline:12px; gap:9px }
 @media(max-width:360px) {
   .group { margin-left:calc(var(--rail) + 4px) }
-  .group .group-head small { display:none }
+  .group .group-title small { display:none }
   .group .group-head b { font-size:17px }
 }
-.group,details { margin-bottom:15px; scroll-margin-top:15px }
+.group,.picker-group,details { margin-bottom:15px; scroll-margin-top:15px }
 .group-head,.account-row,.type,.share { display:flex; align-items:center; gap:10px; width:100%; text-align:left }
 .group-head { background:var(--color); color:#080912; padding:15px 14px; border-radius:18px; font-size:16px; min-height:58px }
 .group-head small { font-size:12px; white-space:nowrap; color:#121522b3 }
@@ -62,7 +60,7 @@ dialog::before { content:""; display:block; width:44px; height:5px; background:#
 .dialog-heading { margin-bottom:20px }
 .icon-button,.close { background:#303036; border-radius:50%; width:38px; height:38px; font-size:23px; flex:none }
 summary::-webkit-details-marker { display:none }
-summary .arrow { margin-left:auto }
+.picker-group .arrow { margin-left:auto }
 .type,.panel { background:#0a0a0c }
 .type { margin-left:12px; width:calc(100% - 12px); min-height:55px }
 .fields { display:grid; gap:14px; margin-bottom:14px }
@@ -124,10 +122,19 @@ input[type=checkbox]:checked::before { transform:translateX(20px) }
 
 .group { margin-bottom:8px }
 .group:not(:last-child) .allocation-rail { bottom:-38px; border-radius:0 30px 0 0 }
-.group .group-head[aria-expanded=false] { background:#191919; color:#ddd; padding:15px; justify-content:space-between; align-items:flex-start }
-.group-head>div { min-width:0 }
-.group-head>div:last-child { text-align:right; flex:none; max-width:57% }
-.group-head>div small { display:block; color:#99999f; overflow:hidden; text-overflow:ellipsis; margin-top:4px }
+.group .group-head { display:block }
+.group-title { display:flex; align-items:center; gap:6px }
+.group-head[aria-expanded=false] .group-title small { display:none }
+.group .group-head[aria-expanded=false] { background:#191919; color:#ddd }
+.group-summary>div { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:10px }
+.group-head .group-summary small { color:#99999f; overflow:hidden; text-overflow:ellipsis; margin-top:4px }
+.group-summary .dots { text-align:left }
+.picker-group { overflow-anchor:none }
+.fold-panel,.group-summary { display:grid; grid-template-rows:0fr; opacity:0 }
+.fold-content,.group-summary>div { min-height:0; overflow:hidden }
+[aria-expanded=true]+.fold-panel,[aria-expanded=false]>.group-summary { grid-template-rows:1fr; opacity:1 }
+[aria-expanded=true]>.group-summary { visibility:hidden }
+.wallet-icon { width:30px; height:30px; flex:none }
 .dots { color:#414141; letter-spacing:2px; display:block; line-height:14px }
 #allocation,#detail { padding:0; background:black; height:94dvh }
 #allocation::before,#detail::before { display:none }
@@ -260,7 +267,9 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
 #settings label { font-size:16px; color:white }
 #settings input { flex:none }
 
-#detail[open]:has(#change-form:not([hidden])) { display:flex; flex-direction:column; height:93dvh; padding-bottom:0; overflow:hidden }
+/* Switching from keypad to history must not interpolate the display mode. */
+#detail[open] { transition:none; flex-direction:column }
+#detail[open]:has(#change-form:not([hidden])) { display:flex; height:93dvh; padding-bottom:0; overflow:hidden }
 #detail:has(#change-form:not([hidden])) .detail-top { flex:1; overflow:auto; padding-bottom:14px }
 #detail #dismiss,#sign { padding:0; display:inline-grid; place-items:center; vertical-align:middle }
 #cancel-tools { display:flex; align-items:center; gap:4px }
@@ -294,11 +303,13 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
 
 
 .entry-item { position:relative; overflow:hidden }
-.entry-item .history-row { position:relative; z-index:1; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none; transition:width .18s ease-out,padding .18s ease-out }
+.entry-item .history-row { --swipe:0px; transform:translate3d(calc(-1 * var(--swipe)),0,0); position:relative; z-index:1; touch-action:pan-y pinch-zoom; user-select:none; -webkit-user-select:none; transition:transform .34s cubic-bezier(.22,.75,.24,1) }
+#detail .entry-item .history-row>div:first-child { max-width:calc(48% - 30px); transform:translateX(calc(var(--swipe) * .8)); transition:inherit }
+#detail .entry-item .history-row>div:last-child { max-width:calc(52% - 30px); transform:translateX(calc(var(--swipe) * .2)); transition:inherit }
 .entry-item .history-row.dragging { transition:none }
-#detail .entry-item.revealed .history-row { width:calc(100% - 82px); padding-inline:12px }
-#detail .entry-item.revealed .history-row small { font-size:12px }
-.entry-delete { visibility:hidden; position:absolute; inset:0 0 1px auto; width:82px; background:#e22d35; font-weight:600; color:white; transition:visibility 0s .18s }
+#detail .entry-item.revealed .history-row { --swipe:82px }
+
+.entry-delete { visibility:hidden; position:absolute; inset:0 0 1px auto; width:82px; background:#e22d35; font-weight:600; color:white; transition:visibility 0s .34s }
 .revealed .entry-delete,.history-row.dragging + .entry-delete { visibility:visible; transition:none }
 #detail .entry-item:nth-child(even) .history-row { background:#161618 }
 @media(prefers-reduced-motion:reduce) { .entry-item .history-row { transition:none } }
@@ -377,3 +388,74 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
 #db-files pre,#db-info pre { font:14px/1.6 ui-monospace,monospace; background:#08080a; color:#c4d5ff; padding:14px; border-radius:14px; white-space:pre-wrap; overflow-wrap:anywhere }
 #db-info h2 { min-width:0 }
 #db-delete { padding:10px }
+
+
+/* The list and its summary use the same curve, so the rail stays attached. */
+@media (prefers-reduced-motion:no-preference) {
+  :root { --settle:cubic-bezier(.22,.72,.22,1); --fold:.44s var(--settle) }
+  .fold-panel,.group-summary { transition:grid-template-rows var(--fold),opacity .28s ease,visibility .35s }
+  .group-head { transition:background-color .34s ease,color .3s ease }
+  .arrow { transition:transform var(--fold) }
+  input[type=checkbox]::before { transition:transform .28s var(--settle) }
+  input[type=checkbox],.segmented button,nav button { transition:background-color .24s,color .24s }
+  .quick-menu { transform-origin:20% 100% }
+  #more-menu { transform-origin:76% 100% }
+  dialog[data-closing] { pointer-events:none }
+  dialog { --offset:0 58px; --zoom:.985 }
+  #allocation { --offset:-15% 0; --zoom:1 }
+  #allocation[open] { animation:none }
+  #breakdown { --offset:15% 0; --zoom:1 }
+  .quick-menu,dialog.bank-menu { --offset:0 10px; --zoom:.93 }
+  dialog[open],.quick-menu:popover-open { animation:surface-in .42s var(--settle) }
+  .quick-menu:popover-open,dialog.bank-menu[open] { animation-duration:.32s }
+  dialog[open]::backdrop { animation:fade-in .32s ease }
+  #keypad:not([hidden]) { --offset:0 35%; --zoom:1; animation:surface-in .4s var(--settle) }
+  #change-form:not([hidden]) .entry-line { animation:fade-in .28s ease }
+  @keyframes surface-in {
+    from { opacity:0; translate:var(--offset); scale:var(--zoom) }
+    to { opacity:1; translate:0 0; scale:1 }
+  }
+  @keyframes fade-in { from { opacity:0 } to { opacity:1 } }
+  @supports (transition-behavior:allow-discrete) and (overlay:auto) {
+    dialog,.quick-menu {
+      transition:display .28s allow-discrete,overlay .28s allow-discrete,opacity .24s ease,translate .28s ease,scale .28s ease;
+    }
+    dialog:not([open]),.quick-menu:not(:popover-open) {
+      opacity:0; translate:var(--offset); scale:var(--zoom); pointer-events:none;
+    }
+    dialog::backdrop { transition:opacity .26s ease,display .28s allow-discrete,overlay .28s allow-discrete }
+    dialog:not([open])::backdrop { opacity:0; pointer-events:none }
+  }
+}
+
+.account-row,.order-item,.dialog-heading,.detail-top { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none }
+.account-row img,.order-item img { pointer-events:none }
+.account-row { touch-action:pan-y pinch-zoom }
+#quick-title { display:flex; align-items:center; gap:12px; min-width:0 }
+#account-actions .close { flex:none }
+.action-list,#order-list { border-radius:18px; background:#101012; overflow:hidden }
+.action-list button { display:flex; align-items:center; justify-content:space-between; padding:0 18px; width:100%; min-height:56px }
+.action-list button::after { content:"›"; color:#888891; font-size:22px }
+.action-list button+button { border-top:1px solid #28282b }
+#order-save { color:var(--accent); min-height:44px }
+#order-list { overflow-y:auto; max-height:58dvh; overscroll-behavior:contain; overflow-anchor:none }
+.order-item { display:flex; padding-left:12px; align-items:center; height:64px; box-shadow:inset 0 -1px #252528 }
+.order-item strong { margin-left:9px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; font-weight:500 }
+.order-item.chosen { background:color-mix(in srgb,var(--color) 12%, #101012) }
+.order-item.moving { position:relative; z-index:2; background:#38383e; box-shadow:0 6px 20px #0006; border-radius:14px }
+.order-item button,.grip { width:44px; height:48px; display:grid; place-items:center; font-size:21px; color:var(--accent) }
+.grip { touch-action:none; cursor:grab; color:#a9a9b4; font-size:26px }
+#order-error { color:#ff99a7 }
+dialog.pulling,dialog.drag-exit,dialog.drag-exit::backdrop { transition:none!important }
+dialog[data-closing] { pointer-events:none }
+#detail .detail-top::before { content:""; position:absolute; top:9px; left:calc(50% - 20px); width:40px; height:4px; border-radius:3px; background:#646469 }
+.entry-item { --pull:0px }
+.entry-item .entry-delete { padding-left:var(--pull); transition:visibility 0s .34s,padding-left .32s var(--settle,ease) }
+.entry-item.revealed .entry-delete,.entry-item .dragging + .entry-delete { transition:none }
+.chart-old { position:absolute; margin:0; pointer-events:none }
+.flow-line i { transform-origin:left }
+.digit-window { display:inline-block; vertical-align:bottom; overflow:hidden; line-height:inherit; font-variant-numeric:tabular-nums }
+.digit { position:relative; display:block; animation:roll-digit .5s cubic-bezier(.2,.72,.23,1) }
+.digit::before { content:attr(data-before); position:absolute; left:0; top:calc(-100% * var(--direction)) }
+@keyframes roll-digit { from { transform:translateY(calc(100% * var(--direction))) } to { transform:translateY(0) } }
+@media(prefers-reduced-motion:reduce) { .digit {animation:none} }

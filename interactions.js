@@ -1,0 +1,293 @@
+"use strict";
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const settle = "cubic-bezier(.2,.74,.22,1)";
+const amountSelector = "#net-worth,#total-assets,#total-debts,[data-amount-key]";
+
+function captureAmounts() {
+  const values = new Map();
+  if (!masked && !reduceMotion.matches) {
+    for (const node of document.querySelectorAll(amountSelector))
+      values.set(node.dataset.amountKey || node.id,node.textContent);
+  }
+  return values;
+}
+function rollChanges(previous) {
+  if (!previous.size) return;
+  for (const node of document.querySelectorAll(amountSelector))
+    rollAmount(node,previous.get(node.dataset.amountKey || node.id));
+}
+function rollAmount(node,previous) {
+  const next = node.textContent;
+  if (!previous || previous===next || masked || previous.includes("•") || reduceMotion.matches) return;
+  const numeric = text=>Number(text.replace(/[¥, ]/g,""));
+  if (numeric(next)===numeric(previous)) return;
+  const direction = numeric(next)>numeric(previous) ? 1 : -1;
+  const digits = text => text.replace(/[^0-9.]/g,"").split(".");
+  const [whole,fraction=""] = digits(previous);
+  const [integer] = digits(next);
+  let index = whole.length-integer.length, decimal = false;
+  const fragment = document.createDocumentFragment();
+  for (const char of next) {
+    if (char===".") { decimal=true; index=0; }
+    if (!/\d/.test(char)) { fragment.append(char); continue; }
+    const old = (decimal?fraction:whole)[index++] || "0";
+    if (old===char) { fragment.append(char); continue; }
+    const box = element("span","digit-window");
+    const digit = element("span","digit",char);
+    digit.dataset.before = old;
+    digit.style.setProperty("--direction",direction);
+    box.append(digit);
+    fragment.append(box);
+  }
+  node.replaceChildren(fragment);
+  const first = node.firstChild;
+  setTimeout(()=>{
+    if (node.firstChild===first && !masked) node.textContent=next;
+  },560);
+}
+
+function revealAllocation(rail) {
+  const dialog=$("allocation");
+  const start=rail.getBoundingClientRect();
+  dialog.showModal();
+  dialog.scrollTop=0;
+  if (reduceMotion.matches) return;
+  const box=dialog.getBoundingClientRect();
+  const clip = [start.top-box.top,box.right-start.right,box.bottom-start.bottom,start.left-box.left]
+    .map(n=>Math.max(0,n)+"px").join(" ");
+  dialog.animate([{clipPath:"inset("+clip+" round 0 30px 30px 0)"},
+    {clipPath:"inset(0px 0px 0px 0px round 0 0 0 0)"}],{duration:520,easing:settle});
+}
+
+function transitionChart(canvas,key,paint) {
+  const previous=canvas.dataset.period;
+  canvas.dataset.period=key;
+  const animate=previous && previous!==key && !masked && !reduceMotion.matches && canvas.clientWidth;
+  let old;
+  if (animate) {
+    old=document.createElement("canvas");
+    old.width=canvas.width;
+    old.height=canvas.height;
+    old.getContext("2d").drawImage(canvas,0,0);
+  }
+  paint();
+  const host=canvas.parentElement;
+  host.querySelector(".chart-old")?.remove();
+  if (!old) return;
+  old.className="chart-old";
+  old.setAttribute("aria-hidden","true");
+  old.style.top=canvas.offsetTop+"px";
+  old.style.left=canvas.offsetLeft+"px";
+  old.style.width=canvas.offsetWidth+"px";
+  host.append(old);
+  const fade=old.animate([{opacity:1},{opacity:0}],{duration:360,easing:"ease",fill:"forwards"});
+  fade.onfinish=()=>old.remove();
+  canvas.animate([{opacity:0,translate:"0 7px"},{opacity:1,translate:"0 0"}],{duration:410,easing:settle});
+}
+function animateFlows() {
+  if (reduceMotion.matches) return;
+  $("flow-summary").animate([{opacity:.35,translate:"0 10px"},{opacity:1,translate:"0 0"}],{duration:380,easing:settle});
+  for(const bar of document.querySelectorAll(".flow-line i"))
+    bar.animate([{scale:"0 1"},{scale:"1 1"}],{duration:480,easing:settle});
+}
+
+function bindAccountPress(row,id) {
+  let timer,down,suppress=false;
+  const stop=()=>{clearTimeout(timer);down=null;};
+  function show() {
+    stop();
+    if (!row.isConnected || $("account-actions").open) return;
+    suppress=true;
+    const account=personal.accounts.find(a=>a.id===id);
+    const menu=$("account-actions");
+    $("quick-title").replaceChildren(accountIcon(account),document.createTextNode(account.name));
+    menu.style.setProperty("--color",categories[account.category].color);
+    function run(fn) {
+      return ()=>{ menu.close(); fn(); };
+    }
+    $("quick-amount").onclick=run(()=>{openDetail(id);beginChange(false);});
+    $("quick-edit").onclick=run(()=>openEditor("identity",id));
+    $("quick-sort").onclick=run(()=>openOrder(account));
+    menu.showModal();
+  }
+  row.setAttribute("aria-haspopup","dialog");
+  row.setAttribute("aria-keyshortcuts","Shift+F10");
+  row.addEventListener("pointerdown",e=>{
+    if (!e.isPrimary || e.button!==0) return;
+    suppress=false;
+    down={x:e.clientX,y:e.clientY};
+    timer=setTimeout(show,480);
+  });
+  row.onpointermove=e=>{
+    if(down && Math.hypot(e.clientX-down.x,e.clientY-down.y)>9) stop();
+  };
+  row.onpointerleave=row.onpointerup=row.onpointercancel=stop;
+  row.oncontextmenu=e=>{e.preventDefault();if(!suppress || e.pointerType==="mouse") show();};
+  row.onkeydown=e=>{
+    if (e.key==="ContextMenu" || (e.shiftKey && e.key==="F10")) {e.preventDefault();show();}
+  };
+  row.addEventListener("click",e=>{
+    if (suppress && e.detail) { e.preventDefault();e.stopImmediatePropagation(); }
+    suppress=false;
+  },true);
+}
+
+function openOrder(account) {
+  const sheet=$("order-sheet"), list=$("order-list"), save=$("order-save");
+  const group=categories[account.category];
+  const items=personal.accounts.filter(a=>a.category===account.category);
+  sheet.style.setProperty("--color",group.color);
+  $("order-help").textContent=group.label+" · "+(items.length===1?"此分类只有一个账户":"拖动右侧手柄，或用箭头调整顺序");
+  message($("order-error"));
+  list.replaceChildren();
+  function update() {
+    Array.from(list.children).forEach((row,i)=>{
+      row.querySelector(".up").disabled=i===0;
+      row.querySelector(".down").disabled=i===items.length-1;
+    });
+    save.disabled=Array.from(list.children).every((r,i)=>r.dataset.id===items[i].id);
+  }
+  function move(row,index) {
+    const rows=[...list.children], before=rows.indexOf(row);
+    if(before===index || !rows[index]) return;
+    const height=row.offsetHeight;
+    list.insertBefore(row,index<before?rows[index]:rows[index].nextSibling);
+    if (!reduceMotion.matches) {
+      for (const other of rows.slice(Math.min(before,index),Math.max(before,index)+1)) {
+        if (other===row && row.classList.contains("moving")) continue;
+        const distance=other===row ? before-index : Math.sign(index-before);
+        other.animate([{translate:"0 "+distance*height+"px"},{translate:"0 0"}],{duration:230,easing:settle});
+      }
+    }
+    update();
+  }
+  for (const a of items) {
+    const row=element("div","order-item");
+    row.dataset.id=a.id;
+    row.classList.toggle("chosen",a.id===account.id);
+    row.append(accountIcon(a),element("strong","",a.name));
+    for (const [delta,key,label] of [[-1,"up","上移"],[1,"down","下移"]]) {
+      const btn=action(row,delta<0?"↑":"↓",()=>{
+        move(row,[...list.children].indexOf(row)+delta);
+        row.scrollIntoView({block:"nearest"});
+      },key);
+      btn.setAttribute("aria-label",label+a.name);
+    }
+    const handle=element("span","grip","≡");
+    handle.setAttribute("aria-hidden","true");
+    row.append(handle);
+    list.append(row);
+  }
+  let moving;
+  list.onpointerdown=e=>{
+    if(!e.target.closest(".grip") || !e.isPrimary || e.button!==0 || items.length<2) return;
+    const row=e.target.closest(".order-item");
+    moving={row,id:e.pointerId,y:e.clientY,origin:[...list.children].indexOf(row),scroll:list.scrollTop};
+    list.setPointerCapture(e.pointerId);
+    row.classList.add("moving");
+  };
+  list.onpointermove=e=>{
+    if (!moving || e.pointerId!==moving.id) return;
+    const {row,y,origin,scroll}=moving;
+    const rect=list.getBoundingClientRect();
+    if (e.clientY>rect.bottom-32) list.scrollTop+=10;
+    if (e.clientY<rect.top+32) list.scrollTop-=10;
+    const height=row.offsetHeight;
+    const target=Math.max(0,Math.min(items.length-1,origin+(e.clientY-y+list.scrollTop-scroll)/height));
+    const index=Math.round(target);
+    move(row,index);
+    row.style.translate="0 "+(target-index)*height+"px";
+  };
+  list.onpointerup=list.onpointercancel=list.onlostpointercapture=e=>{
+    if (!moving || e.pointerId!==moving.id) return;
+    const {row,origin}=moving;
+    moving=null;
+    if(e.type==="pointercancel") move(row,origin);
+    row.classList.remove("moving");
+    row.style.removeProperty("translate");
+  };
+  save.onclick=async()=>{
+    const ordered=[...list.children].map(r=>items.find(a=>a.id===r.dataset.id));
+    let index=0;
+    const accounts=personal.accounts.map(a=>a.category===account.category?ordered[index++]:a);
+    save.disabled=true;
+    try { await persist({version:1,accounts});sheet.close();render(); }
+    catch(err) { message($("order-error"),err.message);update(); }
+  };
+  update();
+  sheet.showModal();
+  list.querySelector(".chosen").scrollIntoView({block:"nearest"});
+}
+
+function setupSheets() {
+  for (const sheet of document.querySelectorAll("dialog:not(#allocation):not(#breakdown)")) {
+    let pull,animation;
+    const start=(x,y,target)=>{
+      if (sheet.classList.contains("bank-menu") || sheet.dataset.closing ||
+          target.closest("input,textarea,select,button,canvas,.grip,a,summary,[contenteditable]")) return;
+      const header=target.closest(".dialog-heading,.detail-top") || y-sheet.getBoundingClientRect().top<42;
+      if (!header && (sheet.scrollTop>0 || target.closest("#order-list,#options"))) return;
+      if (target.closest(".detail-top")?.scrollTop>0) return;
+      pull={x,y,dy:0,last:y,time:performance.now(),velocity:0};
+    };
+    const move=(x,y,event)=>{
+      if (!pull || !sheet.open) return;
+      const delta=y-pull.y;
+      if (!pull.dy) {
+        if (Math.abs(delta)<5 && Math.abs(x-pull.x)<5) return;
+        if (delta<=0 || Math.abs(x-pull.x)>delta || !event.cancelable) {pull=null;return;}
+        animation?.cancel();
+        sheet.classList.add("pulling");
+      }
+      event.preventDefault();
+      const now=performance.now();
+      pull.velocity=(y-pull.last)/Math.max(1,now-pull.time);
+      pull.last=y;
+      pull.time=now;
+      pull.dy=Math.max(0,delta)*.9;
+      sheet.style.transform="translate3d(0,"+pull.dy+"px,0)";
+    };
+    function finish(cancel) {
+      const state=pull;
+      pull=null;
+      if (!state?.dy && !sheet.classList.contains("pulling")) return;
+      const close=!cancel && (state.dy>Math.min(130,sheet.offsetHeight*.26) ||
+        (state.dy>36 && state.velocity>.65 && performance.now()-state.time<100));
+      const start=sheet.style.transform;
+      sheet.style.removeProperty("transform");
+      sheet.classList.remove("pulling");
+      if (reduceMotion.matches || !sheet.open) { if(close) sheet.close(); return; }
+      if(close) sheet.dataset.closing="true";
+      animation=sheet.animate([{transform:start},{transform:close?"translateY(105%)":"translateY(0)"}],
+        {duration:close?260:330,easing:close?"cubic-bezier(.4,0,.8,.6)":settle,fill:"forwards"});
+      animation.onfinish=()=>{
+        if(close) { sheet.classList.add("drag-exit");sheet.close();delete sheet.dataset.closing; }
+        animation.cancel();
+      };
+    }
+    sheet.addEventListener("touchstart",e=>{
+      if(e.touches.length!==1) return finish(true);
+      start(e.touches[0].clientX,e.touches[0].clientY,e.target);
+    },{passive:true});
+    sheet.addEventListener("touchmove",e=>{
+      if(pull && e.touches.length===1) move(e.touches[0].clientX,e.touches[0].clientY,e);
+    },{passive:false});
+    sheet.addEventListener("touchend",()=>finish(false));
+    sheet.addEventListener("touchcancel",()=>finish(true));
+    sheet.addEventListener("pointerdown",e=>{
+      if(e.pointerType==="touch" || e.button!==0) return;
+      start(e.clientX,e.clientY,e.target);
+      if(pull) sheet.setPointerCapture(e.pointerId);
+    });
+    sheet.addEventListener("pointermove",e=>{if(e.pointerType!=="touch") move(e.clientX,e.clientY,e);});
+    sheet.addEventListener("pointerup",e=>{if(e.pointerType!=="touch") finish(false);});
+    sheet.addEventListener("pointercancel",e=>{if(e.pointerType!=="touch") finish(true);});
+    sheet.addEventListener("close",()=>{
+      pull=null;
+      animation?.cancel();
+      sheet.classList.remove("pulling","drag-exit");
+      delete sheet.dataset.closing;
+      sheet.style.removeProperty("transform");
+    });
+  }
+}

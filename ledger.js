@@ -11,8 +11,10 @@
   const maxBalance = 999999999999;
   const maxAccounts = 1000;
   const maxRecords = 50000;
+  // Existing wallets and backups remain readable without offering retired providers.
+  const legacyWallets = ["微信钱包","LINE Pay","街口支付","众安银行"];
   const providers = {
-    网络账户: ["微信钱包","支付宝","LINE Pay","Apple Pay","街口支付","众安银行","PayPal","其他网络账户"],
+    网络账户: ["微信","支付宝","Apple Pay","PayPal","其他网络账户"],
     股票: ["沪深股市","港股","美股","台股","台股兴柜","日本","伦敦","越南","澳大利亚","韩国","印尼","其他市场"],
     其他投资: ["保险","银行理财","券商资金","其他"],
     贵金属: ["黄金","白银","铂金","钯金","其他贵金属"]
@@ -138,7 +140,7 @@
       const { provider = "", note = "", included = true, instrument = "", schedule } = account;
       if (typeof note !== "string" || note.length > 300 || typeof included !== "boolean" ||
           typeof instrument !== "string" || instrument.length > 60 || typeof provider !== "string" ||
-          (provider && !providers[subtype]?.includes(provider))) throw new Error("账户信息无效。");
+          (provider && !providers[subtype]?.includes(provider) && !(subtype==="网络账户" && legacyWallets.includes(provider)))) throw new Error("账户信息无效。");
       const result = { id: account.id, name: account.name.trim(), category, subtype, records, provider, note, included, instrument };
       if (schedule !== undefined) {
         if (!schedule || !["cash","property"].includes(category) ||
