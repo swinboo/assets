@@ -423,13 +423,18 @@ function openEditor(mode, id = null, entry = null) {
   const account = personal.accounts.find(item => item.id === id);
   const useIdentity = mode !== "balance";
   const useBalance = mode !== "identity";
-  $("editor-title").textContent = mode === "new" ? "新建账户" : mode === "identity" ? "编辑账户" : "更新余额 · " + account.name;
+  const quickBalance = mode === "balance" && !entry;
+  const balanceTitle = quickBalance ? "修改余额" : "更新余额";
+  editor.classList.toggle("quick-balance",quickBalance);
+  $("editor-title").textContent = mode === "new" ? "新建账户" : mode === "identity" ? "编辑账户" : balanceTitle + " · " + account.name;
   $("identity-fields").hidden = !useIdentity;
   $("balance-fields").hidden = !useBalance;
   $("entry-note").hidden = mode !== "balance";
   $("entry-memo").value = entry?.memo || "";
   editingDay = entry?.day ?? null;
-  message($("balance-help"), editingDay ? "正在更正 " + editingDay + " 的余额" : "");
+  const balanceHelp = quickBalance ? "当前余额 ¥" + formatMoney(latestBalance(account).cents) :
+    editingDay ? "正在更正 " + editingDay + " 的余额" : "";
+  message($("balance-help"), balanceHelp);
   $("delete-account").hidden = mode !== "identity";
   editingIndex = entry ? account.records.indexOf(entry) : -1;
   for (const name of ["name", "category", "subtype"]) fields[name].disabled = !useIdentity;
@@ -446,7 +451,7 @@ function openEditor(mode, id = null, entry = null) {
 
   if (!editor.open) editor.showModal();
   editor.scrollTop = 0;
-  if (mode === "balance") fields[fields.calculate.checked ? "quantity" : "amount"].focus();
+  if (mode === "balance" && !quickBalance) fields[fields.calculate.checked ? "quantity" : "amount"].focus();
 }
 
 function updateAmountLabel() {
@@ -638,7 +643,10 @@ function badge(provider) {
     mark.setAttribute("aria-label",provider);
     return mark;
   }
-  const abbr = { 中国工商银行: "工", 中国农业银行: "农", 中国建设银行: "建", 中国银行: "中", 中国邮政储蓄银行: "邮", 招商银行: "招", 沪深股市: "A", 美股: "US", 港股: "HK" };
+  const abbr = {
+    中国工商银行: "工", 中国农业银行: "农", 中国建设银行: "建", 中国银行: "中", 中国邮政储蓄银行: "邮", 招商银行: "招",
+    中华邮政: "邮", 中国信托银行: "信", 第一银行: "一", 台北富邦银行: "富", 沪深股市: "A", 美股: "US", 港股: "HK"
+  };
   return element("span", "badge", abbr[provider] || provider.slice(0, 1));
 }
 
@@ -648,8 +656,16 @@ function chooseProvider(type, onSelect) {
   picker.classList.toggle("bank-menu",bank);
   if (bank) {
     const box = $("bank-button").getBoundingClientRect();
-    picker.style.setProperty("--left",box.left+"px");
-    picker.style.setProperty("--top",Math.min(box.bottom+4,innerHeight*.42)+"px");
+    const {offsetTop = 0, height = innerHeight} = window.visualViewport ?? {};
+    const gap = 4;
+    const viewportMargin = 12;
+    const above = box.top - offsetTop - gap - viewportMargin;
+    const below = offsetTop + height - box.bottom - gap - viewportMargin;
+    const opensAbove = below < height * .54 && above > below;
+    picker.style.setProperty("--left", box.left + "px");
+    picker.style.setProperty("--top", opensAbove ? "auto" : box.bottom + gap + "px");
+    picker.style.setProperty("--bottom", opensAbove ? innerHeight - box.top + gap + "px" : "auto");
+    picker.style.setProperty("--menu-space", Math.max(22, opensAbove ? above : below) + "px");
   }
   picker.onclick = event => {
     if (!bank || event.target !== picker) return;
@@ -657,34 +673,49 @@ function chooseProvider(type, onSelect) {
     if (event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) picker.close();
   };
   $("provider-title").textContent = bank ? "选择银行" : type === "股票" ? "股票市场" : type;
-  $("bank-search").hidden = !bank;
-  $("keyword").value = "";
-  $("region").replaceChildren(new Option("全部地区", ""));
-  for (const region of Object.keys(Ledger.banks)) $("region").add(new Option(region, region));
   picker.style.setProperty("--color", categories[bank || type === "网络账户" ? "cash" : "investment"].color);
-  function listOptions() {
-    const list = $("options");
-    list.replaceChildren();
-    const region = $("region").value;
-    const names = region ? Ledger.banks[region].split(" ") : Ledger.providers[type];
-    const filter = $("keyword").value.trim();
-    const matches = names.filter(name => name.includes(filter) || (bank && Object.keys(bankAliases).some(alias => alias.includes(filter) && bankAliases[alias] === name)));
-    if (!matches.length) list.append(element("p", "", "未找到银行，可选择通用储蓄卡后自定名称。"));
-    if (bank) matches.unshift("");
-    for (const name of matches) {
-      const button = action(list, name || "通用储蓄卡", () => {
-        picker.close();
-        onSelect(name);
-      }, "type");
-      if (name) button.setAttribute("aria-label",name);
-      button.prepend(name ? badge(name) : icon("debt"));
-    }
+  const list = $("options");
+  list.replaceChildren();
+
+  function addOption(parent, name) {
+    const button = action(parent, name || "通用储蓄卡", () => {
+      picker.close();
+      onSelect(name);
+    }, "type");
+    if (name) button.setAttribute("aria-label",name);
+    button.prepend(name ? badge(name) : icon("debt"));
   }
-  $("region").onchange = $("keyword").oninput = listOptions;
-  listOptions();
-  $("options").scrollTop = 0;
-  $("region").autofocus = bank;
+
+  if (bank) {
+    const { 中国大陆: mainland, ...regions } = Ledger.banks;
+    addOption(list, "");
+    list.append(element("h3", "bank-section", "中国大陆"));
+    for (const name of mainland) addOption(list, name);
+    const regionList = element("div", "bank-regions");
+    for (const [region, names] of Object.entries(regions)) {
+      const group = element("details", "bank-region");
+      const heading = element("summary", "type", region);
+      const arrow = element("span", "arrow", "⌄");
+      arrow.setAttribute("aria-hidden", "true");
+      heading.append(arrow);
+      const options = element("div", "bank-region-options");
+      for (const name of names) addOption(options, name);
+      group.append(heading, options);
+      group.addEventListener("toggle", () => {
+        if (!group.open || !group.isConnected) return;
+        list.scrollTo({
+          top: heading.offsetTop,
+          behavior: reduceMotion.matches ? "instant" : "smooth"
+        });
+      });
+      regionList.append(group);
+    }
+    list.append(regionList);
+  } else {
+    for (const name of Ledger.providers[type]) addOption(list, name);
+  }
   picker.showModal();
+  list.scrollTop = 0;
   picker.scrollTop = 0;
 }
 
@@ -716,7 +747,7 @@ function configureEditor(account, entry) {
   fields.next.value = schedule?.next || monthOffset(today(), 1);
   fields.next.max = "9999-12-31";
   const record = entry || account?.records.at(-1);
-  fields.quantity.value = masked ? "" : record?.quantity || "";
+  fields.quantity.value = masked || (editorMode === "balance" && !entry) ? "" : record?.quantity || "";
   fields.price.value = masked ? "" : record?.price || "";
   fields.calculate.checked = record?.quantity !== undefined;
   if (editorMode === "new") fields.amount.value = "0";
@@ -1235,13 +1266,17 @@ function renderFlows() {
   }
   const area = $("flow-summary");
   area.replaceChildren(element("p","",buckets.at(-1).start+" 至 "+end));
+  const explanation = element("p","",flowKind ? "按投资账户余额变化汇总，不含初始余额。包含本金变动和估值变化，不能直接视为盈亏。" : "按流动资金账户余额变化汇总，不含初始余额。转账也可能计入增加和减少。");
+  if (!up && !down) {
+    area.append(element("p","","这段时间暂无余额变动"),explanation);
+    return;
+  }
   const card = element("div","panel");
   card.append(element("strong","",labels[kind]+"净变动"),element("h2","",signedMoney(up-down)));
   const totals = element("div","row");
   totals.append(element("span","","增加 ¥"+formatMoney(up)),element("span","","减少 ¥"+formatMoney(down)));
   card.append(totals);
-  area.append(card,element("p","",flowKind ? "按投资账户余额变化汇总，不含初始余额。包含本金变动和估值变化，不能直接视为盈亏。" : "按流动资金账户余额变化汇总，不含初始余额。转账也可能计入增加和减少。"));
-  if (!up && !down) return area.append(element("p","","这段时间暂无余额变动"));
+  area.append(card,explanation);
   const peak = Math.max(...buckets.map(item=>Math.max(item.up,item.down)));
   for (const item of buckets) {
     const block = element("div","flow-line"), title = element("div","row");

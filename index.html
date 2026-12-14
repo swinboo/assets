@@ -59,7 +59,7 @@
   </main>
   <dialog id="allocation" aria-label="资产分配比"><div class="dialog-heading"><h2>资产分配比</h2><button class="close" aria-label="返回资产">›</button></div><div id="allocation-content"></div></dialog>
   <dialog id="breakdown" aria-labelledby="break-title">
-    <div class="break-head"><button class="close" aria-label="返回资产分配比">‹</button><h2 id="break-title"></h2></div>
+    <div class="dialog-heading break-head"><button class="close" aria-label="返回资产分配比">‹</button><h2 id="break-title"></h2></div>
     <div class="break-body">
       <div id="break-month"></div>
       <h3>类别金额对比</h3>
@@ -105,12 +105,8 @@
     <div class="dialog-heading"><h2>资产月报</h2><button class="close" aria-label="关闭">×</button></div>
     <label>历史月份<select id="month"></select></label><div id="report"></div>
   </dialog>
-  <dialog id="provider-picker">
+  <dialog id="provider-picker" aria-labelledby="provider-title">
     <div class="dialog-heading"><button class="close" aria-label="返回">‹</button><h2 id="provider-title"></h2></div>
-    <div id="bank-search" hidden>
-      <input type="search" id="keyword" placeholder="搜索银行名称" aria-label="搜索银行">
-      <select id="region" aria-label="地区"></select>
-    </div>
     <div id="options"></div>
   </dialog>
   <dialog id="editor" aria-labelledby="editor-title">
@@ -122,6 +118,7 @@
         <button id="provider" type="button" class="row"></button>
         <label id="instrument-field">标的名称或代码<input name="instrument" maxlength="60" placeholder="选填"></label>
       </div>
+      <p class="help" id="balance-help" hidden></p>
       <section id="valuation" hidden>
         <label class="row">按持仓估值<input type="checkbox" name="calculate"></label>
         <div id="holding" class="fields split">
@@ -130,10 +127,9 @@
         </div>
       </section>
       <div id="balance-fields" class="fields">
-        <label id="entry-note" hidden>变动备注<input id="entry-memo" maxlength="300"></label>
         <label id="amount-label">余额（元）<input name="amount" inputmode="decimal" required maxlength="13" placeholder="0.00"></label>
+        <label id="entry-note" hidden>变动备注<input id="entry-memo" maxlength="300"></label>
       </div>
-      <p class="help" id="balance-help" hidden></p>
       <section id="preferences" class="fields">
         <div id="name-row"><div><label for="account-name">自定名称</label><button id="bank-button" type="button" aria-haspopup="dialog" hidden></button></div><input id="account-name" name="name" maxlength="60"></div>
         <label class="row">计入图表<input type="checkbox" name="included"></label>

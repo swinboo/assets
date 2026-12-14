@@ -105,7 +105,7 @@ function bindAccountPress(row,id) {
     function run(fn) {
       return ()=>{ menu.close(); fn(); };
     }
-    $("quick-amount").onclick=run(()=>{openDetail(id);beginChange(false);});
+    $("quick-amount").onclick=run(()=>openEditor("balance",id));
     $("quick-edit").onclick=run(()=>openEditor("identity",id));
     $("quick-sort").onclick=run(()=>openOrder(account));
     menu.showModal();
@@ -220,7 +220,20 @@ function openOrder(account) {
 }
 
 function setupSheets() {
-  for (const sheet of document.querySelectorAll("dialog:not(#allocation):not(#breakdown)")) {
+  const accountActions = $("account-actions");
+  let menuPointerDown = false;
+  accountActions.addEventListener("pointerdown", () => { menuPointerDown = true; });
+  accountActions.addEventListener("close", () => { menuPointerDown = false; });
+  accountActions.addEventListener("click", event => {
+    // Releasing the long press can send a click to the newly opened menu.
+    if (event.detail && !menuPointerDown) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+    menuPointerDown = false;
+  }, true);
+
+  for (const sheet of document.querySelectorAll("dialog:not(#allocation)")) {
     let pull,animation;
     const start=(x,y,target)=>{
       if (sheet.classList.contains("bank-menu") || sheet.dataset.closing ||

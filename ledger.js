@@ -11,8 +11,11 @@
   const maxBalance = 999999999999;
   const maxAccounts = 1000;
   const maxRecords = 50000;
-  // Existing wallets and backups remain readable without offering retired providers.
-  const legacyWallets = ["微信钱包","LINE Pay","街口支付","众安银行"];
+  // Keep retired providers valid for existing accounts and backups.
+  const legacyProviders = {
+    网络账户: ["微信钱包","LINE Pay","街口支付","众安银行"],
+    储蓄卡: ["三菱日联银行","瑞穗银行","三井住友银行","马来亚银行","大众银行","联昌国际银行","星展银行"]
+  };
   const providers = {
     网络账户: ["微信","支付宝","Apple Pay","PayPal","其他网络账户"],
     股票: ["沪深股市","港股","美股","台股","台股兴柜","日本","伦敦","越南","澳大利亚","韩国","印尼","其他市场"],
@@ -20,15 +23,22 @@
     贵金属: ["黄金","白银","铂金","钯金","其他贵金属"]
   };
   const banks = {
-    中国大陆: "中国工商银行 招商银行 中国农业银行 中国建设银行 中国银行 中国邮政储蓄银行 交通银行 中信银行 兴业银行 上海浦东发展银行 中国民生银行 中国光大银行 平安银行 北京银行 广发银行 华夏银行 恒丰银行 渤海银行 浙商银行 上海银行 江苏银行 宁波银行 杭州银行 南京银行 广州银行 成都银行 长沙银行 上海农商银行 盛京银行 吉林银行 微众银行 大连银行 农村信用社 广东发展银行 广州市商业银行 深圳发展银行 中信实业银行 中国农业发展银行 中国人民银行",
-    中国台湾: "台湾银行 中国信托银行 玉山银行 国泰世华银行",
-    中国香港: "汇丰银行 恒生银行 中银香港 渣打银行 众安银行",
-    美国: "美国银行 花旗银行 摩根大通 富国银行",
-    日本: "三菱日联银行 瑞穗银行 三井住友银行",
-    马来西亚: "马来亚银行 大众银行 联昌国际银行",
-    国际: "汇丰银行 花旗银行 渣打银行 星展银行"
+    中国大陆: [
+      "中国工商银行", "招商银行", "中国农业银行", "中国建设银行", "中国银行", "中国邮政储蓄银行",
+      "交通银行", "中信银行", "兴业银行", "上海浦东发展银行", "中国民生银行", "中国光大银行",
+      "平安银行", "北京银行", "广发银行", "华夏银行", "恒丰银行", "渤海银行", "浙商银行",
+      "上海银行", "江苏银行", "宁波银行", "杭州银行", "南京银行", "广州银行", "成都银行", "长沙银行",
+      "上海农商银行", "盛京银行", "吉林银行", "微众银行", "大连银行", "农村信用社", "广东发展银行",
+      "广州市商业银行", "深圳发展银行", "中信实业银行", "中国农业发展银行", "中国人民银行"
+    ],
+    台湾: [
+      "中华邮政", "台湾银行", "中国信托银行", "合作金库银行", "国泰世华银行",
+      "第一银行", "台北富邦银行", "华南银行", "玉山银行", "兆丰国际商业银行"
+    ],
+    香港: ["汇丰银行", "恒生银行", "中银香港", "渣打银行", "众安银行"],
+    美国: ["美国银行", "花旗银行", "摩根大通", "富国银行"]
   };
-  providers.储蓄卡 = [...new Set(Object.values(banks).join(" ").split(" "))];
+  providers.储蓄卡 = [...new Set(Object.values(banks).flat())];
   const holdings = ["投资基金","股票","加密货币","贵金属"];
 
   function valuation(quantity, price) {
@@ -140,7 +150,7 @@
       const { provider = "", note = "", included = true, instrument = "", schedule } = account;
       if (typeof note !== "string" || note.length > 300 || typeof included !== "boolean" ||
           typeof instrument !== "string" || instrument.length > 60 || typeof provider !== "string" ||
-          (provider && !providers[subtype]?.includes(provider) && !(subtype==="网络账户" && legacyWallets.includes(provider)))) throw new Error("账户信息无效。");
+          (provider && !providers[subtype]?.includes(provider) && !legacyProviders[subtype]?.includes(provider))) throw new Error("账户信息无效。");
       const result = { id: account.id, name: account.name.trim(), category, subtype, records, provider, note, included, instrument };
       if (schedule !== undefined) {
         if (!schedule || !["cash","property"].includes(category) ||

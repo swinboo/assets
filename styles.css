@@ -208,9 +208,9 @@ input[type=checkbox]:checked::before { transform:translateX(20px) }
 #detail::backdrop { background:#000e }
 
 
-#editor.bank-form { height:100dvh; max-height:100dvh; border-radius:0; padding:calc(16px + env(safe-area-inset-top)) 16px 36px; background:#19191b }
+#editor.bank-form { max-height:min(94dvh,calc(100dvh - env(safe-area-inset-top) - 12px)); padding:0 16px calc(24px + env(safe-area-inset-bottom)); background:#19191b }
 .bank-form::before,.bank-form #editor-title,.bank-form #preferences>small,.bank-form .dialog-actions { display:none }
-#editor.bank-form .dialog-heading { background:#19191b; top:0; z-index:2; margin:0 }
+#editor.bank-form .dialog-heading { background:#19191b; top:0; z-index:2; margin:0; padding-top:16px }
 .bank-form #classification { padding:8px 14px 12px }
 .bank-form #classification small { color:white; font-size:15px }
 .bank-form #type-label { display:flex; gap:9px; align-items:center }
@@ -232,20 +232,22 @@ input[type=checkbox]:checked::before { transform:translateX(20px) }
 .bank-form #recurring { margin:0 -16px; background:#19191b; border:0; padding-top:28px }
 .bank-form #recurring>label { padding:0 16px }
 #auto-tip { padding:14px 16px; background:black; border-radius:12px; font-size:13px }
-#provider-picker.bank-menu { inset:var(--top) auto auto var(--left); margin:0; padding:10px; width:min(268px,82vw); border-radius:26px; max-height:54dvh; background:#202023f7; border:1px solid #444; box-shadow:0 10px 32px #0008; backdrop-filter:blur(20px) }
+#provider-picker.bank-menu { --menu-height:min(54dvh,var(--menu-space)); inset:var(--top) auto var(--bottom) var(--left); margin:0; padding:10px; width:min(268px,82vw); border-radius:26px; max-height:var(--menu-height); background:#202023f7; border:1px solid #444; box-shadow:0 10px 32px #0008; backdrop-filter:blur(20px) }
 .bank-menu::backdrop { background:#0002 }
 .bank-menu::before,#provider-picker.bank-menu .dialog-heading { display:none }
-#bank-search { display:flex; gap:6px }
-.bank-menu #bank-search>* { font-size:14px; min-height:38px; margin:0; padding:6px; background:#303034 }
-.bank-menu #region { width:100px; flex:none }
 .bank-form #preferences { background:none; padding:0 }
 .bank-form #preferences>label,.bank-form #name-row { background:black; padding-inline:16px }
 .bank-form #preferences>label:last-of-type { border-radius:0 0 12px 12px }
 .bank-form #recurring { margin:0 }
 .bank-form #balance-fields[hidden]~#preferences #name-row { border-radius:12px 12px 0 0 }
-.bank-menu #options { max-height:calc(54dvh - 74px); overscroll-behavior:contain }
-.bank-menu #options button { min-height:42px; margin:0; padding:6px; background:none; font-size:15px }
-.bank-menu #options button:hover { background:#37373a }
+.bank-menu #options { position:relative; max-height:calc(var(--menu-height) - 22px); margin:0; overscroll-behavior:contain }
+.bank-menu #options :is(button,summary) { min-height:44px; margin:0; padding:6px 10px; background:none; font-size:15px }
+.bank-menu #options :is(button,summary):is(:hover,:focus-visible) { background:#37373a }
+.bank-section,.bank-regions { border-top:1px solid #38383d; margin-top:6px; padding-top:6px }
+.bank-section { padding-inline:10px; padding-bottom:4px; color:var(--soft); font-size:13px; font-weight:500 }
+.bank-region { margin:0 }
+.bank-region summary .arrow { margin-left:auto; color:var(--soft) }
+.bank-region-options { border-top:1px solid #38383d; padding-block:4px }
 .bank-menu .badge { width:25px; height:25px }
 
 .quick-menu { position:fixed; inset:auto auto calc(72px + env(safe-area-inset-bottom)) max(24px,calc(50% - 227px)); width:174px; margin:0; padding:6px; border:1px solid #404044; border-radius:24px; background:#202023fa; color:white; box-shadow:0 8px 32px #000a }
@@ -254,7 +256,9 @@ input[type=checkbox]:checked::before { transform:translateX(20px) }
 .quick-menu button:hover,.quick-menu button:focus-visible,nav button:open { background:#35353b }
 .quick-menu svg { color:var(--accent); width:20px }
 body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open) #more-open { background:#34394d; color:#bfceff }
-#flows,#journal { height:90dvh }
+#breakdown,#flows,#journal,#editor.quick-balance { max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top) - 12px)); overflow:auto }
+:is(#flows,#journal,#editor.quick-balance) .dialog-heading { position:sticky; top:0; z-index:1; background:#19191c }
+#editor.quick-balance .dialog-actions { display:none }
 #journal .history-row { text-align:left; font-size:15px; align-items:flex-start }
 #journal .history-row div:last-child { text-align:right; max-width:52% }
 #journal small { margin-top:5px }
@@ -315,13 +319,13 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
 @media(prefers-reduced-motion:reduce) { .entry-item .history-row { transition:none } }
 
 
-#breakdown { height:100dvh; max-height:100dvh; border-radius:0; background:#000; padding:calc(16px + env(safe-area-inset-top)) 0 calc(32px + env(safe-area-inset-bottom)); color:white }
+#breakdown { background:#000; padding:0 0 calc(28px + env(safe-area-inset-bottom)); color:white }
 #breakdown::before { display:none }
-.break-head { display:grid; grid-template-columns:44px 1fr 44px; align-items:center; margin:0 16px; text-align:center }
+.break-head { position:sticky; top:0; z-index:1; display:grid; grid-template-columns:44px 1fr 44px; align-items:center; margin:0; padding:12px 16px 6px; text-align:center; background:#000 }
 .break-head .close { width:44px; height:44px; border:1px solid #303030; background:#111; font:34px/1 Arial }
 .break-head h2,.break-body h3 { font-size:17px; font-weight:600 }
-.break-body { margin:38px 7.5% 0; font-size:17px }
-#type-chart { margin:32px 0 42px; display:flex; aspect-ratio:2.28 }
+.break-body { margin:20px 7.5% 0; font-size:17px }
+#type-chart { margin:18px 0 24px; display:flex; aspect-ratio:2.28 }
 .type-slice { min-width:0; overflow:hidden; container-type:inline-size; padding-top:4px }
 .type-slice span { display:block; margin:0 4px; line-height:1.35; overflow-wrap:anywhere }
 @container (width < 56px) { .type-slice span { display:none } }
@@ -404,7 +408,6 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
   dialog { --offset:0 58px; --zoom:.985 }
   #allocation { --offset:-15% 0; --zoom:1 }
   #allocation[open] { animation:none }
-  #breakdown { --offset:15% 0; --zoom:1 }
   .quick-menu,dialog.bank-menu { --offset:0 10px; --zoom:.93 }
   dialog[open],.quick-menu:popover-open { animation:surface-in .42s var(--settle) }
   .quick-menu:popover-open,dialog.bank-menu[open] { animation-duration:.32s }
