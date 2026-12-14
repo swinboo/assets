@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="资产簿">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" href="./icon-180.png">
+  <link rel="icon" href="./icon-192.png">
+  <script defer src="./pwa.js"></script>
+  <title>资产簿 · 个人净资产</title>
+  <link rel="stylesheet" href="styles.css">
+  <script defer src="ledger.js"></script>
+  <script defer src="bank-icons.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main>
+    <header><strong class="brand"><i></i>资产簿</strong>
+      <button id="start-ledger" hidden>示例账本　切换至我的账本 →</button>
+      <button id="demo-open" hidden>查看示例</button>
+    </header>
+    <p id="auto-warning" hidden></p>
+    <p id="storage-error" role="alert" hidden></p>
+    <div class="layout">
+      <section class="overview">
+        <div class="hero">
+          <div class="row"><span>我的净资产　CNY <button id="privacy"></button></span>
+            <button id="add-account" aria-label="新建账户">＋</button></div>
+          <h1 id="net-worth"></h1>
+          <div class="totals"><div>总资产<b id="total-assets"></b></div><div>总负债<b id="total-debts"></b></div></div>
+        </div>
+        
+        
+      </section>
+      <section id="accounts"><div class="row"><h2>我的账户</h2><button id="toggle-all"></button></div>
+        <div id="account-list"></div>
+      </section>
+    </div>
+    <nav aria-label="常用功能">
+      <button id="stats-open" popovertarget="stats-menu" aria-label="统计"></button>
+      <button id="trend-open" aria-haspopup="dialog" aria-label="趋势"></button>
+      <button id="more-open" popovertarget="more-menu" aria-label="更多"></button>
+    </nav>
+    <div class="quick-menu" id="stats-menu" popover aria-label="统计">
+      <button id="monthly-open">资产月报</button>
+      <button id="flows-open">收支统计</button>
+    </div>
+    <div class="quick-menu" id="more-menu" popover aria-label="更多">
+      <button id="journal-open">历史记录</button>
+      <button id="settings-open">设置</button>
+    </div>
+  </main>
+  <dialog id="allocation" aria-label="资产分配比"><div class="dialog-heading"><h2>资产分配比</h2><button class="close" aria-label="返回资产">›</button></div><div id="allocation-content"></div></dialog>
+  <dialog id="breakdown" aria-labelledby="break-title">
+    <div class="break-head"><button class="close" aria-label="返回资产分配比">‹</button><h2 id="break-title"></h2></div>
+    <div class="break-body">
+      <div id="break-month"></div>
+      <h3>类别金额对比</h3>
+      <div id="type-chart" role="group" aria-label="子类占比"></div>
+      <div id="rank-info" aria-live="polite"></div>
+      <div id="rank-bars" role="group" aria-label="账户金额排名"></div>
+    </div>
+  </dialog>
+  <dialog id="picker"><div class="dialog-heading"><h2>添加账户</h2><button class="close" aria-label="关闭">×</button></div><div id="choices"></div></dialog>
+  <dialog id="trend">
+    <div class="dialog-heading"><h2>趋势图</h2><button class="close" aria-label="关闭">×</button></div>
+    <div id="pairs" class="segmented"><button aria-pressed="true">净资产与负债</button><button>流动资金与投资</button></div>
+    <div class="segmented" id="ranges"><button>30 天</button><button aria-pressed="true">6 个月</button><button>1 年</button><button>年初至今</button><button>自定义</button></div>
+    <div id="custom" class="fields split" hidden><label>开始日期<input type="date" id="from"></label><label>结束日期<input type="date" id="to"></label></div>
+    <p id="period"></p><div id="comparison"></div><canvas id="chart" aria-label="资产对比趋势"></canvas>
+    <div id="readout"></div>
+  </dialog>
+  <dialog id="flows" aria-labelledby="flows-title">
+    <div class="dialog-heading"><h2 id="flows-title">收支统计</h2><button class="close" aria-label="关闭">×</button></div>
+    <div class="segmented" id="flow-kind"><button aria-pressed="true">流动资金</button><button>投资变动</button></div>
+    <div class="segmented" id="flow-range"><button>5 周</button><button aria-pressed="true">6 个月</button><button>1 年</button><button>年初至今</button><button>4 年</button></div>
+    <div id="flow-summary"></div>
+  </dialog>
+  <dialog id="journal" aria-labelledby="journal-title">
+    <div class="dialog-heading"><h2 id="journal-title">历史记录</h2><button class="close" aria-label="关闭">×</button></div>
+    <input type="search" placeholder="搜索账户名称" id="journal-search" aria-label="搜索账户名称">
+    <div id="journal-rows"></div>
+  </dialog>
+  <dialog id="settings" aria-labelledby="settings-title">
+    <div class="dialog-heading"><h2 id="settings-title">设置</h2><button class="close" aria-label="关闭">×</button></div>
+    <label class="row panel">隐藏金额<input type="checkbox" id="mask-setting"></label>
+    <label class="row panel">打开账本时收起全部分组<input type="checkbox" id="fold-setting"></label>
+    <p>设置保存在当前浏览器，对示例账本和个人账本都生效。</p>
+    <section id="install-info" hidden>
+      <h3>资产簿 · 主屏幕应用</h3>
+      <p id="offline-state" role="status">正在准备离线资源…</p>
+      <p id="install-help">在 iPhone 上用 Safari 打开，轻点「分享」→「添加到主屏幕」，再从主屏幕打开。</p>
+      <p>请在安装后开始记账。账本仅存在当前设备，浏览器与主屏幕应用的数据可能彼此独立。清除网站数据或移除应用可能丢失记录。</p>
+    </section>
+    <p id="settings-error" role="alert" hidden></p>
+  </dialog>
+  <dialog id="monthly">
+    <div class="dialog-heading"><h2>资产月报</h2><button class="close" aria-label="关闭">×</button></div>
+    <label>历史月份<select id="month"></select></label><div id="report"></div>
+  </dialog>
+  <dialog id="provider-picker">
+    <div class="dialog-heading"><button class="close" aria-label="返回">‹</button><h2 id="provider-title"></h2></div>
+    <div id="bank-search" hidden>
+      <input type="search" id="keyword" placeholder="搜索银行名称" aria-label="搜索银行">
+      <select id="region" aria-label="地区"></select>
+    </div>
+    <div id="options"></div>
+  </dialog>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <div class="dialog-heading"><button type="button" class="icon-button" id="editor-close" aria-label="返回">‹</button><h2 id="editor-title"></h2><button class="done" type="submit" form="account-form" aria-label="确认保存">✓</button></div>
+    <form id="account-form">
+      <div id="identity-fields" class="fields">
+        <input type="hidden" name="category"><input type="hidden" name="subtype">
+        <div id="classification" class="row"><small>账户类型</small><span id="type-label"></span></div>
+        <button id="provider" type="button" class="row"></button>
+        <label id="instrument-field">标的名称或代码<input name="instrument" maxlength="60" placeholder="选填"></label>
+      </div>
+      <section id="valuation" hidden>
+        <label class="row">按持仓估值<input type="checkbox" name="calculate"></label>
+        <div id="holding" class="fields split">
+          <label id="quantity-label">持有份额<input name="quantity" inputmode="decimal" placeholder="0"></label>
+          <label>人民币单价<input name="price" inputmode="decimal" placeholder="0"></label>
+        </div>
+      </section>
+      <div id="balance-fields" class="fields">
+        <label id="amount-label">余额（元）<input name="amount" inputmode="decimal" required maxlength="13" placeholder="0.00"></label>
+      </div>
+      <p class="help" id="balance-help" hidden></p>
+      <section id="preferences" class="fields">
+        <div id="name-row"><div><label for="account-name">自定名称</label><button id="bank-button" type="button" aria-haspopup="dialog" hidden></button></div><input id="account-name" name="name" maxlength="60"></div>
+        <label class="row">计入图表<input type="checkbox" name="included"></label>
+        <small>仅影响资产分配和趋势，首页与月报保留本账户。</small>
+        <label>备注<textarea name="note" rows="2" maxlength="300" placeholder="选填"></textarea></label>
+        <section id="recurring">
+          <label class="row">自动记<input type="checkbox" name="repeat"></label>
+          <div id="rule" class="fields">
+            <div class="fields split">
+              <label>每月收支<select name="direction"><option value="1">收入</option><option value="-1">支出</option></select></label>
+              <label>固定金额（元）<input name="fixed" inputmode="decimal" placeholder="0.00"></label>
+            </div>
+            <label>下次执行日期<input type="date" name="next"></label>
+            <small>每月同日执行，短月取月末。打开账本时补记。</small>
+          </div>
+          <p id="auto-tip" hidden>设置每月工资、房租等固定收支，打开账本时自动补记。</p>
+        </section>
+      </section>
+      <p class="field-error" id="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button type="button" class="text-button danger" id="delete-account" hidden>删除账户</button>
+        <div><button type="button" class="secondary" id="editor-cancel">取消</button><button type="submit" class="primary">保存</button></div>
+      </div>
+    </form>
+
+  </dialog>
+  <dialog id="detail" aria-labelledby="account-title">
+    <div class="detail-top">
+      <div class="row"><button class="close" aria-label="关闭">×</button>
+        <div id="tools"><button id="edit-account" aria-label="编辑账户">✎</button><button id="more-account" aria-label="更多操作">•••</button></div>
+        <div id="cancel-tools" hidden><button id="dismiss" aria-label="收起键盘" aria-controls="keypad"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="3" width="22" height="13" rx="2"/><path d="M5 7h14M5 10h14" stroke-dasharray=".3 3"/><path d="M8 13h8M6 19l6 2 6-2"/></svg></button><button id="back-detail">取消</button></div>
+      </div>
+      <div id="detail-options" hidden><button class="danger" id="remove">删除账户</button></div>
+      <h3 id="account-title"></h3>
+      <div id="summary">
+        <div id="current"></div>
+        <div class="choices"><button id="adjust"></button><button id="replace">修改余额</button></div>
+      </div>
+      <form id="change-form" hidden>
+        <button type="button" id="switch-units" hidden></button>
+        <div class="entry-line"><span id="unit">¥</span><input id="entry" inputmode="none" aria-label="变动数值" autocomplete="off"><button type="button" id="sign" aria-label="切换增减"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h6M8 2v6M5 21L19 3M14 18h6"/></svg></button></div>
+        <label id="price-line" class="row">单价（元）<input id="unit-price" inputmode="none"></label>
+        <div class="row"><input id="memo" placeholder="备注" maxlength="300" aria-label="变动备注"><strong id="operation"></strong></div>
+        <div class="row"><span>当前余额</span><span id="prior"></span></div>
+        <div id="preview" aria-live="polite"></div>
+        <button id="finish" disabled>完成</button>
+      </form>
+      <p id="detail-error" role="alert" hidden></p>
+    </div>
+    <div id="keypad" role="group" aria-label="数字键盘" hidden></div>
+    <section id="history"><div class="row"><button id="filter" aria-haspopup="dialog">变动记录 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3m5 0h10M3 12h11m5 0h2M3 18h5m5 0h8"/><circle cx="8.5" cy="6" r="2.3"/><circle cx="16.5" cy="12" r="2.3"/><circle cx="10.5" cy="18" r="2.3"/></svg></button><span>金额</span></div><div id="history-list"></div></section>
+  </dialog>
+  <dialog id="history-filter" aria-labelledby="filter-title">
+    <div class="dialog-heading"><h2 id="filter-title">筛选变动记录</h2><button class="close" aria-label="关闭">×</button></div>
+    <form id="filter-form">
+      <fieldset><legend>日期范围</legend>
+        <div class="limits"><input type="date" name="start" aria-label="开始日期"><span>至</span><input type="date" name="end" aria-label="结束日期"></div>
+      </fieldset>
+      <fieldset><legend>变动金额（元）</legend>
+        <div class="limits"><div class="signed-limit"><button type="button" id="low-sign" aria-label="切换最低金额正负号">+</button><input inputmode="decimal" name="low" aria-label="最低金额" placeholder="最低金额"></div><span>至</span><div class="signed-limit"><button type="button" id="high-sign" aria-label="切换最高金额正负号">+</button><input inputmode="decimal" name="high" aria-label="最高金额" placeholder="最高金额"></div></div>
+      </fieldset>
+      <p class="field-error" role="alert" id="filter-error" hidden></p>
+      <div class="choices"><button type="button" id="clear-filter">重置</button><button type="submit">应用</button></div>
+    </form>
+  </dialog>
+  <div id="toast" role="status" class="toast" hidden></div>
+</body>
+</html>
