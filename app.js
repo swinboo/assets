@@ -444,7 +444,7 @@ function openEditor(mode, id = null, entry = null) {
   fields.subtype.value = account?.subtype ?? categories.cash.types[0];
   $("type-label").textContent = account ? categories[account.category].label + " · " + account.subtype : "";
   fields.amount.value = entry && !masked ? (entry.cents / 100).toFixed(2) : "";
-  fields.amount.placeholder = account && !masked ? (latestBalance(account).cents / 100).toFixed(2) : "0.00";
+  formatAmountInput(fields.amount);
   configureEditor(account, entry);
   updateAmountLabel();
   message($("form-error"));
@@ -478,7 +478,7 @@ form.addEventListener("submit", async event => {
     const priced = !$("valuation").hidden && fields.calculate.checked;
     const quantity = fields.quantity.value.trim();
     const price = fields.price.value.trim();
-    const cents = priced ? Ledger.valuation(quantity, price) : parseAmount(fields.amount.value);
+    const cents = priced ? Ledger.valuation(quantity, price) : parseAmount(ungroup(fields.amount.value));
     if (priced && cents === null) return message($("form-error"), "请填写数量和人民币单价，最多 8 位小数，估值须在限额内。");
     if (cents === null) {
       message($("form-error"), "请输入 0 至 9,999,999,999.99 元，最多两位小数。");
@@ -751,7 +751,7 @@ function configureEditor(account, entry) {
   fields.quantity.value = masked || (editorMode === "balance" && !entry) ? "" : record?.quantity || "";
   fields.price.value = masked ? "" : record?.price || "";
   fields.calculate.checked = record?.quantity !== undefined;
-  if (editorMode === "new") fields.amount.value = "0";
+  formatAmountInput(fields.fixed);
   updateAccountOptions();
 }
 
@@ -792,6 +792,7 @@ function updateValue() {
   if (calculated) {
     const cents = Ledger.valuation(fields.quantity.value.trim(), fields.price.value.trim());
     fields.amount.value = cents === null ? "" : (cents / 100).toFixed(2);
+    formatAmountInput(fields.amount);
   }
 }
 function savePreferences(account) {
@@ -801,7 +802,7 @@ function savePreferences(account) {
   account.included = fields.included.checked;
   if ($("rule").hidden) delete account.schedule;
   else {
-    const cents = parseAmount(fields.fixed.value);
+    const cents = parseAmount(ungroup(fields.fixed.value));
     const next = fields.next.value;
     if (!cents || !validDay(next, "9999-12-31") || next <= today()) {
       message($("form-error"), "请填写大于零的固定金额，并选择今天之后的执行日期。");
@@ -1009,14 +1010,6 @@ for (const name of ["low","high"]) {
     message($("filter-error"));
     limits[name].focus();
   };
-  limits[name].oninput = event => {
-    const input = event.target;
-    const value = input.value.trim();
-    if (/^[+＋−－-]/.test(value)) {
-      setLimitSign(name,!/^[+＋]/.test(value));
-      input.value = value.slice(1);
-    }
-  };
 }
 function signedLimit(name) {
   const cents = parseAmount(limits[name].value);
@@ -1055,27 +1048,137 @@ $("filter-form").onsubmit = event => {
 };
 $("more-account").onclick = () => $("detail-options").hidden = !$("detail-options").hidden;
 $("remove").onclick = () => $("delete-account").click();
+const amountUnits = ["", "", "", "千", "万", "十万", "百万", "千万", "亿", "十亿"];
+const ungroup = value => value.replace(/[,，]/g, "");
+function formatAmountInput(input) {
+  const hint = input.previousElementSibling;
+  const value = input.value;
+  const raw = ungroup(value);
+  const money = input !== $("entry") || !units;
+  const valid = money && /^\d{1,10}(?:\.\d{0,2})?$/.test(raw);
+  const whole = raw.split(".")[0].replace(/^0+/, "");
+  hint.textContent = valid ? amountUnits[whole.length - 1] || "" : "";
+  hint.hidden = !hint.textContent;
+  const grouped = !money ? value : raw.replace(/^\d+/, n => n.replace(/\B(?=(\d{3})+(?!\d))/g, ","));
+  if (input === $("entry")) {
+    input.style.fontSize = money && grouped.length > 9 ? "clamp(16px, 5vw, 22px)" : "";
+  }
+  if (grouped === value) return;
+  // Map the caret by digit count so editing in the middle survives regrouping.
+  const offset = pos => {
+    const count = ungroup(value.slice(0,pos)).length;
+    let i = 0, seen = 0;
+    while (seen < count && i < grouped.length) {
+      if (grouped[i++] !== ",") seen++;
+    }
+    return i;
+  };
+  const start = offset(input.selectionStart), end = offset(input.selectionEnd);
+  input.value = grouped;
+  input.setSelectionRange(start,end);
+}
+for (const input of [fields.amount, fields.fixed, $("entry")]) {
+  const hint = element("small", "amount-unit", "");
+  hint.hidden = true;
+  hint.setAttribute("aria-live","polite");
+  const box = element("span", "amount-input", "");
+  input.before(box);
+  box.append(hint, input);
+}
+
+// An unfinished decimal is valid while typing. Saving still requires complete cents.
+function acceptsNumber(input, raw) {
+  const precise = input === fields.quantity || input === fields.price ||
+    input === $("unit-price") || (input === $("entry") && units);
+  return (precise ? /^\d{0,10}(?:\.\d{0,8})?$/ : /^\d{0,10}(?:\.\d{0,2})?$/).test(raw);
+}
+
+function restrictNumber(input) {
+  const amount = [fields.amount, fields.fixed, $("entry")].includes(input);
+  const limit = input === limits.low || input === limits.high;
+  const signed = /^[+＋−－-]/;
+  const grouped = () => amount && (input !== $("entry") || !units);
+  let previous, start, end;
+  function remember() {
+    previous = input.value;
+    start = input.selectionStart;
+    end = input.selectionEnd;
+  }
+  remember();
+  input.addEventListener("focus", remember);
+  input.addEventListener("drop", event => event.preventDefault());
+  input.addEventListener("paste", event => {
+    const text = event.clipboardData?.getData("text");
+    if (text == null) return;
+    const digits = limit ? text.replace(signed, "") : text;
+    if (!/^(?:\d+|\d{1,3}(?:[,，]\d{3})+)?(?:\.\d*)?$/.test(digits) ||
+        (!grouped() && /[,，]/.test(digits))) event.preventDefault();
+  });
+  input.addEventListener("beforeinput", event => {
+    if (event.isComposing) return;
+    remember();
+    if (!event.cancelable) return;
+    if (event.inputType === "insertText" && event.data != null) {
+      const text = event.data;
+      const next = previous.slice(0,start) + text + previous.slice(end);
+      if (/[,，]/.test(text) || !acceptsNumber(input, ungroup(limit ? next.replace(signed, "") : next)))
+        event.preventDefault();
+    }
+    if (start !== end) return;
+    if (event.inputType === "deleteContentBackward" && previous[start-1] === ",")
+      input.setSelectionRange(start-2,start);
+    if (event.inputType === "deleteContentForward" && previous[start] === ",")
+      input.setSelectionRange(start,start+2);
+  });
+  function validate(event) {
+    if (event.isComposing) return;
+    const sign = limit && input.value.match(signed)?.[0];
+    const value = sign ? input.value.slice(1) : input.value;
+    const raw = grouped() ? ungroup(value) : value;
+    if (!acceptsNumber(input,raw)) {
+      input.value = previous;
+      input.setSelectionRange(start,end);
+      return;
+    }
+    if (sign) setLimitSign(input.name,!/^[+＋]/.test(sign));
+    if (sign || value.startsWith(".")) {
+      const caret = input.selectionStart - (sign ? 1 : 0) + (value.startsWith(".") ? 1 : 0);
+      input.value = value.startsWith(".") ? "0"+value : value;
+      input.setSelectionRange(caret,caret);
+    }
+    if (amount) formatAmountInput(input);
+    remember();
+  }
+  // Catch composition, paste and browsers that don't expose cancelable beforeinput.
+  input.addEventListener("input", validate, true);
+  input.addEventListener("compositionend", validate);
+}
+[fields.amount, fields.fixed, $("entry"), fields.quantity, fields.price, $("unit-price"),
+  limits.low, limits.high].forEach(restrictNumber);
+
+const nativePad = matchMedia("(any-pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 let numericField = $("entry");
 function showPad(show) {
-  $("keypad").hidden = !show;
+  $("keypad").hidden = nativePad || !show;
   $("dismiss").setAttribute("aria-expanded",String(show));
   $("dismiss").setAttribute("aria-label",show ? "收起键盘" : "展开数字键盘");
 }
 for (const input of [$("entry"),$("unit-price")]) {
+  if (!nativePad) input.inputMode = "none";
   input.onfocus = input.onclick = () => { numericField = input; showPad(true); };
 }
 $("memo").onfocus = () => showPad(false);
 $("dismiss").onclick = () => {
-  if ($("keypad").hidden) numericField.focus();
+  if ($("dismiss").getAttribute("aria-expanded") !== "true") numericField.focus();
   else { numericField.blur(); showPad(false); }
 };
 function typeNumber(key) {
   const input = numericField;
   let start = input.selectionStart, end = input.selectionEnd;
-  if (key === "⌫" && start === end) start = Math.max(0,start-1);
+  if (key === "⌫" && start === end) start = Math.max(0,start-(input.value[start-1] === "," ? 2 : 1));
   const digits = key === "⌫" ? "" : key === "." && !start ? "0." : key;
-  const next = input.value.slice(0,start)+digits+input.value.slice(end);
-  if (key !== "⌫" && !(units ? /^\d{0,10}(?:\.\d{0,8})?$/ : /^\d{0,10}(?:\.\d{0,2})?$/).test(next)) return;
+  const next = ungroup(input.value.slice(0,start)+digits+input.value.slice(end));
+  if (!acceptsNumber(input,next)) return;
   input.focus({preventScroll:true});
   input.setRangeText(digits,start,end,"end");
   input.dispatchEvent(new Event("input",{bubbles:true}));
@@ -1108,7 +1211,8 @@ function beginChange(relative, useUnits = latestBalance(selectedAccount()).quant
   $("price-line").hidden = !units;
   $("unit-price").value = units && !masked ? last.price || "" : "";
   $("unit").textContent = units ? "份" : "¥";
-  $("entry").placeholder = units ? relative ? "变动份额" : "最新份额" : "";
+  $("entry").placeholder = units ? relative ? "变动份额" : "最新份额" : "0";
+  formatAmountInput($("entry"));
   $("sign").hidden = units && !relative;
   message($("detail-error"));
   previewChange();
@@ -1126,7 +1230,7 @@ function previewChange() {
   const actionName = adjusting ? (negative ? "减少" : "增加") + (units ? "份额" : "金额") : "修改余额";
   $("operation").textContent = actionName;
   $("unit").textContent = (adjusting ? negative ? "−" : "+" : "") + (units ? "份" : "¥");
-  const raw = $("entry").value.trim();
+  const raw = units ? $("entry").value.trim() : ungroup($("entry").value).trim();
   const record = {day:today(),time:clockTime(),memo:$("memo").value.trim()};
   if (adjusting) record.action = actionName;
   if (units && /^\d{1,10}(?:\.\d{1,8})?$/.test(raw)) {

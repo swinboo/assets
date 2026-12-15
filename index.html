@@ -130,7 +130,7 @@
         </div>
       </section>
       <div id="balance-fields" class="fields">
-        <label id="amount-label">余额（元）<input name="amount" inputmode="decimal" required maxlength="13" placeholder="0.00"></label>
+        <label id="amount-label">余额（元）<input name="amount" inputmode="decimal" required placeholder="0" autocomplete="off"></label>
         <label id="entry-note" hidden>变动备注<input id="entry-memo" maxlength="300"></label>
       </div>
       <section id="preferences" class="fields">
@@ -143,7 +143,7 @@
           <div id="rule" class="fields">
             <div class="fields split">
               <label>每月收支<select name="direction"><option value="1">收入</option><option value="-1">支出</option></select></label>
-              <label>固定金额（元）<input name="fixed" inputmode="decimal" placeholder="0.00"></label>
+              <label>固定金额（元）<input name="fixed" inputmode="decimal" placeholder="0"></label>
             </div>
             <label>下次执行日期<input type="date" name="next"></label>
             <small>每月同日执行，短月取月末。打开账本时补记。</small>
@@ -187,8 +187,8 @@
       </div>
       <form id="change-form" hidden>
         <button type="button" id="switch-units" hidden></button>
-        <div class="entry-line"><span id="unit">¥</span><input id="entry" inputmode="none" aria-label="变动数值" autocomplete="off"><button type="button" id="sign" aria-label="切换增减"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h6M8 2v6M5 21L19 3M14 18h6"/></svg></button></div>
-        <label id="price-line" class="row">单价（元）<input id="unit-price" inputmode="none"></label>
+        <div class="entry-line"><span id="unit">¥</span><input id="entry" inputmode="decimal" aria-label="变动数值" autocomplete="off"><button type="button" id="sign" aria-label="切换增减"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h6M8 2v6M5 21L19 3M14 18h6"/></svg></button></div>
+        <label id="price-line" class="row">单价（元）<input id="unit-price" inputmode="decimal"></label>
         <div class="row"><input id="memo" placeholder="备注" maxlength="300" aria-label="变动备注"><strong id="operation"></strong></div>
         <div class="row"><span>当前余额</span><span id="prior"></span></div>
         <div id="preview" aria-live="polite"></div>
