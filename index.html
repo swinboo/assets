@@ -9,8 +9,8 @@
   <meta name="apple-mobile-web-app-title" content="资产簿">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="apple-touch-icon" href="./icon-180.png">
-  <link rel="icon" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-180.png?v=21">
+  <link rel="icon" href="./icon-192.png?v=21">
   <script defer src="./pwa.js"></script>
   <title>资产簿 · 个人净资产</title>
   <link rel="stylesheet" href="styles.css">
@@ -18,11 +18,24 @@
   <script defer src="bank-icons.js"></script>
   <script defer src="database.js"></script>
   <script defer src="interactions.js"></script>
+  <script defer src="pin.js"></script>
   <script defer src="app.js"></script>
   <script defer src="manager.js"></script>
 </head>
 <body>
-  <main inert>
+  <dialog id="pin-panel" aria-labelledby="pin-title">
+    <form id="pin-form" autocomplete="off">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>
+      <h2 id="pin-title">解锁资产簿</h2>
+      <label id="pin-current-label">当前密码<input id="pin-current" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="current-password" placeholder="6 位数字"></label>
+      <label>新密码<input id="pin-new" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password" placeholder="6 位数字"></label>
+      <label>确认新密码<input id="pin-repeat" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password" placeholder="再次输入"></label>
+      <p id="pin-note">仅保护本机应用入口，账本和备份不会加密。请记住密码，忘记后无法在线找回。</p>
+      <p id="pin-error" role="alert" hidden></p>
+      <div class="row"><button type="button" id="pin-cancel" class="secondary">取消</button><button class="primary" id="pin-submit">解锁</button></div>
+    </form>
+  </dialog>
+  <main inert hidden>
     <header><strong class="brand"><i></i>资产簿</strong>
       <button id="reload-app" class="secondary" hidden>刷新到新版</button>
     </header>
@@ -93,6 +106,17 @@
     <div class="dialog-heading"><h2 id="settings-title">设置</h2><button class="close" aria-label="关闭">×</button></div>
     <label class="row panel">隐藏金额<input type="checkbox" id="mask-setting"></label>
     <label class="row panel">打开账本时收起全部分组<input type="checkbox" id="fold-setting"></label>
+    <button class="panel row" id="pin-settings"><span>设置密码</span><span aria-hidden="true">›</span></button>
+    <label id="auto-lock-row" class="panel row" hidden>自动锁定
+      <select id="auto-lock" aria-label="自动锁定">
+        <option value="0">立即</option>
+        <option value="30" selected>30 秒</option>
+        <option value="60">1 分钟</option>
+        <option value="300">5 分钟</option>
+        <option value="-1">仅重新启动时</option>
+      </select>
+    </label>
+    <p id="pin-status" role="status" hidden></p>
     <p>设置仅保存在当前设备的个人账本中。</p>
     <section id="install-info" hidden>
       <div class="row"><h3>资产簿 · 主屏幕应用</h3>

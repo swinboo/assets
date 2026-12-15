@@ -233,7 +233,7 @@ function setupSheets() {
     menuPointerDown = false;
   }, true);
 
-  for (const sheet of document.querySelectorAll("dialog:not(#allocation)")) {
+  for (const sheet of document.querySelectorAll("dialog:not(#allocation):not(#pin-panel)")) {
     let pull,animation;
     const start=(x,y,target)=>{
       if (sheet.classList.contains("bank-menu") || sheet.dataset.closing ||

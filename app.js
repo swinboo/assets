@@ -840,7 +840,7 @@ async function catchUp() {
   }
 }
 document.addEventListener("visibilitychange", async () => {
-  if (!document.hidden && !saving && !document.querySelector("dialog[open]")) {
+  if (!document.querySelector("main").inert && !document.hidden && !saving && !document.querySelector("dialog[open]")) {
     await catchUp();
     render();
   }
@@ -1398,14 +1398,20 @@ function renderFlows() {
 }
 async function initialize() {
   try {
+    const pin = await AssetDB.connect();
+    await setupPin(pin);
     const data = await AssetDB.open();
     personal = data.book;
     masked = data.prefs.masked;
     $("fold-setting").checked = data.prefs.fold;
     await catchUp();
-  } catch { storageBlocked = true; }
+  } catch {
+    $("pin-settings").disabled = true;
+    storageBlocked = true;
+  }
   resetGroups();
   render();
+  document.querySelector("main").hidden = false;
   document.querySelector("main").inert = false;
 }
 setupSheets();

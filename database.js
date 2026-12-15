@@ -26,7 +26,7 @@ const AssetDB = (() => {
       throw new Error("设置格式错误。");
     return {masked:prefs.masked,fold:prefs.fold};
   }
-  async function open() {
+  async function connect() {
     const req = indexedDB.open("assets-ledger",1);
     req.onupgradeneeded = () => {
       const database = req.result;
@@ -39,6 +39,26 @@ const AssetDB = (() => {
     };
     db = await request(req);
     db.onversionchange = () => db.close();
+    return readPin();
+  }
+
+  function readPin() {
+    return request(db.transaction("settings").objectStore("settings").get("pin"));
+  }
+
+  async function savePin(previous, next) {
+    const tx = db.transaction("settings","readwrite");
+    const store = tx.objectStore("settings");
+    const finished = done(tx);
+    const get = store.get("pin");
+    get.onsuccess = () => {
+      if (get.result?.hash !== previous?.hash) tx.abort();
+      else store.put(next);
+    };
+    await finished;
+  }
+
+  async function open() {
     const tx = db.transaction(tables);
     const [accounts,records,schedules,settings] = await Promise.all(
       tables.map(table => request(tx.objectStore(table).getAll())));
@@ -119,5 +139,5 @@ const AssetDB = (() => {
       throw new Error("备份字段或记录顺序异常，未执行恢复。");
     return {book,prefs,exportedAt:input.exportedAt};
   }
-  return {open,save,backup,parseBackup,isCurrent,get busy() { return busy; }};
+  return {connect,readPin,savePin,open,save,backup,parseBackup,isCurrent,get busy() { return busy; }};
 })();
