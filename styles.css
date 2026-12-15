@@ -7,21 +7,19 @@ button,summary { background:none; border:0; padding:0; cursor:pointer; touch-act
 button:active,summary:active { opacity:.7 }
 button:disabled { opacity:.4 }
 svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round; flex:none }
-main { max-width:510px; margin:auto; padding:calc(18px + env(safe-area-inset-top)) 18px calc(125px + env(safe-area-inset-bottom)) }
+main { max-width:510px; margin:auto; padding:calc(18px + env(safe-area-inset-top)) 18px calc(var(--tab-bottom) + var(--tab-height) + 8px) }
 body:has(dialog[open]) { overflow:hidden }
 header,.row,.dialog-heading,.dialog-actions,.history-heading,.history-row { display:flex; align-items:center; justify-content:space-between; gap:8px }
 header { padding-bottom:28px }
 .brand { display:flex; gap:9px; align-items:center; font-size:18px }
 .brand i { width:23px; height:13px; border-radius:5px; background:#728fff; box-shadow:0 -4px #a4b7ff,0 -8px #45d98b; transform:translateY(4px) rotate(-9deg) }
-.hero { position:relative; padding-bottom:24px }
-.hero .row { font-size:15px; color:#ccccd6 }
-#privacy { vertical-align:middle; padding:6px; line-height:0 }
+.hero { position:relative; margin-bottom:24px }
+.summary-label { display:flex; align-items:center; gap:4px; font-size:15px; color:#ccccd6 }
+#summary-switch::after { content:""; position:absolute; inset:0 54px 0 0 }
+#privacy { position:relative; vertical-align:middle; padding:6px; line-height:0 }
 #privacy svg { width:20px; height:20px; color:#a5a5b2 }
 #add-account { position:absolute; right:0; top:12px; background:var(--accent); color:#101326; width:46px; height:46px; border-radius:50%; font-size:30px; line-height:1 }
 h1 { font-size:clamp(34px,10vw,48px); line-height:1.16; letter-spacing:-.04em; padding-right:51px; overflow-wrap:anywhere }
-.totals { display:grid; grid-template-columns:1fr 1fr; margin-top:22px; font-size:13px; color:var(--soft) }
-.totals div+div { padding-left:20px; border-left:1px solid #343438 }
-.totals b { display:block; font-size:19px; color:white; overflow-wrap:anywhere }
 h2 { font-size:19px; overflow-wrap:anywhere }
 .group { --rail:clamp(40px,12vw,60px); position:relative; margin-left:calc(var(--rail) + 16px - 18px) }
 .allocation-rail { position:absolute; inset:0 auto 0 calc(-1 * var(--rail) - 16px); width:var(--rail); background:var(--color); border-radius:0 30px 30px 0 }
@@ -54,8 +52,12 @@ small { display:block; color:var(--soft); font-size:12px }
 @media (display-mode:standalone), (display-mode:fullscreen) {
   html,body { height:100vh }
 }
-:root { --tab-bottom:max(10px,env(safe-area-inset-bottom,0px)) }
-nav { --left:max(24px,calc(50% - 227px)); z-index:2; width:180px; position:fixed; left:var(--left); bottom:var(--tab-bottom); display:flex; padding:1px 4px; background:#191919; border:1px solid #333; border-radius:28px; box-shadow:0 4px 18px #0007 }
+:root { --tab-bottom:max(10px,env(safe-area-inset-bottom,0px)); --tab-height:48px }
+@media (pointer:coarse), (display-mode:standalone) and (max-width:1024px) {
+  html,body,dialog,dialog * { scrollbar-width:none }
+  html::-webkit-scrollbar,body::-webkit-scrollbar,dialog::-webkit-scrollbar,dialog *::-webkit-scrollbar { display:none; width:0; height:0 }
+}
+nav { --left:max(24px,calc(50% - 227px)); z-index:2; width:180px; height:var(--tab-height); position:fixed; left:var(--left); bottom:var(--tab-bottom); display:flex; padding:1px 4px; background:#191919; border:1px solid #333; border-radius:28px; box-shadow:0 4px 18px #0007 }
 nav button { display:grid; place-items:center; flex:1; height:44px; color:#f5f5f5; border-radius:24px }
 nav svg { width:24px; height:24px; stroke-width:2.8 }
 #stats-open svg { stroke-width:3.3 }
@@ -269,7 +271,7 @@ dialog :is(h2, #account-title, #options)[tabindex="-1"]:focus { outline:none }
 .bank-region-options { border-top:1px solid #38383d; padding-block:4px }
 .bank-menu .badge { width:25px; height:25px }
 
-.quick-menu { position:fixed; inset:auto auto calc(var(--tab-bottom) + 58px) max(24px,calc(50% - 227px)); width:174px; margin:0; padding:6px; border:1px solid #404044; border-radius:24px; background:#202023fa; color:white; box-shadow:0 8px 32px #000a }
+.quick-menu { position:fixed; inset:auto auto calc(var(--tab-bottom) + var(--tab-height) + 10px) max(24px,calc(50% - 227px)); width:174px; margin:0; padding:6px; border:1px solid #404044; border-radius:24px; background:#202023fa; color:white; box-shadow:0 8px 32px #000a }
 #more-menu { transform:translateX(min(56px,calc(100vw - 216px))) }
 .quick-menu button { display:flex; align-items:center; gap:14px; padding:14px; width:100%; border-radius:18px; font-size:16px }
 .quick-menu button:hover,.quick-menu button:focus-visible,nav button:open { background:#35353b }

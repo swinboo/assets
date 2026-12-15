@@ -1,7 +1,7 @@
 "use strict";
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 const settle = "cubic-bezier(.2,.74,.22,1)";
-const amountSelector = "#net-worth,#total-assets,#total-debts,[data-amount-key]";
+const amountSelector = "#summary-amount,[data-amount-key]";
 
 function captureAmounts() {
   const values = new Map();

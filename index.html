@@ -44,13 +44,13 @@
     <div class="layout">
       <section class="overview">
         <div class="hero">
-          <div class="row"><span>我的净资产　CNY <button id="privacy"></button></span>
-            <button id="add-account" aria-label="新建账户">＋</button></div>
-          <h1 id="net-worth"></h1>
-          <div class="totals"><div>总资产<b id="total-assets"></b></div><div>总负债<b id="total-debts"></b></div></div>
+          <div class="summary-label">
+            <button id="summary-switch" aria-controls="summary-amount"><span id="summary-title">我的净资产</span>　CNY</button>
+            <button id="privacy"></button>
+          </div>
+          <button id="add-account" aria-label="新建账户">＋</button>
+          <h1 id="summary-amount" aria-live="polite" aria-atomic="true"></h1>
         </div>
-        
-        
       </section>
       <section id="accounts" aria-label="账户分组">
         <div id="account-list"></div>

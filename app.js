@@ -266,17 +266,35 @@ function renderBreakdown(key) {
   });
   highlight(-1);
 }
+const summaries = [
+  { key:"net", label:"我的净资产" },
+  { key:"assets", label:"我的资产" },
+  { key:"debt", label:"我的负债" }
+];
+let summaryIndex = 0;
+function renderSummary() {
+  const { key, label } = summaries[summaryIndex];
+  const next = summaries[(summaryIndex + 1) % summaries.length];
+  $("summary-title").textContent = label;
+  $("summary-switch").setAttribute("aria-label", label + " CNY，切换至" + next.label);
+  $("summary-amount").textContent = money(series.at(-1)?.[key] ?? 0);
+}
+$("summary-switch").onclick = () => {
+  const amount = $("summary-amount");
+  const previous = amount.textContent;
+  summaryIndex = (summaryIndex + 1) % summaries.length;
+  renderSummary();
+  rollAmount(amount, previous);
+};
+
 function render() {
   const { accounts } = personal;
   const previous = captureAmounts();
   series = timeline(accounts);
-  const values = series.at(-1) || { assets: 0, debt: 0, net: 0 };
   message($("storage-error"), storageBlocked ? "本机账本读取失败，已暂停写入。请检查浏览器存储权限并刷新。" : "");
   $("privacy").replaceChildren(icon("eye"));
   $("privacy").setAttribute("aria-label", masked ? "显示金额" : "隐藏金额");
-  $("net-worth").textContent = money(values.net);
-  $("total-assets").textContent = money(values.assets);
-  $("total-debts").textContent = money(values.debt);
+  renderSummary();
   chartSeries = timeline(accounts.filter(account => account.included !== false));
   renderAllocation(chartSeries.at(-1) || { assets: 0 });
   renderGroups();
