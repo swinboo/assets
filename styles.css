@@ -49,12 +49,18 @@ h2 { font-size:19px; overflow-wrap:anywhere }
 .account-row strong { font-weight:500 }
 small { display:block; color:var(--soft); font-size:12px }
 .empty { width:100%; padding:35px 10px; background:var(--card); border-radius:18px; color:var(--accent) }
-nav { --left:max(24px,calc(50% - 227px)); z-index:2; width:180px; position:fixed; left:var(--left); bottom:calc(14px + env(safe-area-inset-bottom)); display:flex; padding:1px 4px; background:#191919; border:1px solid #333; border-radius:28px; box-shadow:0 4px 18px #0007 }
+/* On iOS a home-screen app can initially be one status bar shorter than 100vh.
+   Give WebKit a full-height root without fixing the scrollable content. */
+@media (display-mode:standalone), (display-mode:fullscreen) {
+  html,body { height:100vh }
+}
+:root { --tab-bottom:max(10px,env(safe-area-inset-bottom,0px)) }
+nav { --left:max(24px,calc(50% - 227px)); z-index:2; width:180px; position:fixed; left:var(--left); bottom:var(--tab-bottom); display:flex; padding:1px 4px; background:#191919; border:1px solid #333; border-radius:28px; box-shadow:0 4px 18px #0007 }
 nav button { display:grid; place-items:center; flex:1; height:44px; color:#f5f5f5; border-radius:24px }
 nav svg { width:24px; height:24px; stroke-width:2.8 }
 #stats-open svg { stroke-width:3.3 }
 #more-open svg { stroke-width:4 }
-dialog { margin:auto auto 0; width:min(100%,510px); max-width:100%; max-height:94dvh; background:#19191c; border:0; border-radius:28px 28px 0 0; color:inherit; padding:20px 18px calc(34px + env(safe-area-inset-bottom)); overscroll-behavior:contain }
+dialog { position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,510px); max-width:100%; max-height:94dvh; background:#19191c; border:0; border-radius:28px 28px 0 0; color:inherit; padding:20px 18px max(20px,env(safe-area-inset-bottom)); overscroll-behavior:contain }
 dialog::backdrop { background:#000a }
 dialog::before { content:""; display:block; width:44px; height:5px; background:#525259; border-radius:9px; margin:-9px auto 14px }
 .dialog-heading { margin-bottom:20px }
@@ -262,7 +268,7 @@ input[type=checkbox]:checked::before { transform:translateX(20px) }
 .bank-region-options { border-top:1px solid #38383d; padding-block:4px }
 .bank-menu .badge { width:25px; height:25px }
 
-.quick-menu { position:fixed; inset:auto auto calc(72px + env(safe-area-inset-bottom)) max(24px,calc(50% - 227px)); width:174px; margin:0; padding:6px; border:1px solid #404044; border-radius:24px; background:#202023fa; color:white; box-shadow:0 8px 32px #000a }
+.quick-menu { position:fixed; inset:auto auto calc(var(--tab-bottom) + 58px) max(24px,calc(50% - 227px)); width:174px; margin:0; padding:6px; border:1px solid #404044; border-radius:24px; background:#202023fa; color:white; box-shadow:0 8px 32px #000a }
 #more-menu { transform:translateX(min(56px,calc(100vw - 216px))) }
 .quick-menu button { display:flex; align-items:center; gap:14px; padding:14px; width:100%; border-radius:18px; font-size:16px }
 .quick-menu button:hover,.quick-menu button:focus-visible,nav button:open { background:#35353b }
