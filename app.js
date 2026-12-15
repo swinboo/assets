@@ -715,6 +715,10 @@ function chooseProvider(type, onSelect) {
   } else {
     for (const name of Ledger.providers[type]) addOption(list, name);
   }
+  // The compact bank menu hides its heading.
+  $("provider-title").autofocus = !bank;
+  list.tabIndex = -1;
+  list.autofocus = bank;
   picker.showModal();
   list.scrollTop = 0;
   picker.scrollTop = 0;

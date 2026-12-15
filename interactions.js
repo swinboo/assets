@@ -220,6 +220,11 @@ function openOrder(account) {
 }
 
 function setupSheets() {
+  // Start on a non-interactive heading. Tab still reaches the first action.
+  for (const title of document.querySelectorAll("dialog .dialog-heading h2, #account-title")) {
+    title.tabIndex = -1;
+    title.autofocus = true;
+  }
   const accountActions = $("account-actions");
   let menuPointerDown = false;
   accountActions.addEventListener("pointerdown", () => { menuPointerDown = true; });
