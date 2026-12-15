@@ -286,6 +286,10 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
 .flow-line i { display:block; height:5px; border-radius:4px; margin-top:5px }
 #flow-kind button:first-child[aria-pressed=true] { background:#24754a }
 #flow-kind button:last-child[aria-pressed=true] { background:#5956d6 }
+.release-info { margin:16px 0 0; font-size:14px }
+.release-info div { display:flex; justify-content:space-between; gap:8px; padding:6px 0 }
+.release-info dt { color:var(--soft) }
+.release-info dd { margin:0; font-variant-numeric:tabular-nums; text-align:right }
 #settings label { font-size:16px; color:white }
 #settings input { flex:none }
 
