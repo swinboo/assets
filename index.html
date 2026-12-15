@@ -24,6 +24,7 @@
 <body>
   <main inert>
     <header><strong class="brand"><i></i>资产簿</strong>
+      <button id="reload-app" class="secondary" hidden>刷新到新版</button>
     </header>
     <p id="auto-warning" hidden></p>
     <p id="storage-error" role="alert" hidden></p>
@@ -94,7 +95,9 @@
     <label class="row panel">打开账本时收起全部分组<input type="checkbox" id="fold-setting"></label>
     <p>设置仅保存在当前设备的个人账本中。</p>
     <section id="install-info" hidden>
-      <h3>资产簿 · 主屏幕应用</h3>
+      <div class="row"><h3>资产簿 · 主屏幕应用</h3>
+        <button id="check-update" class="secondary" disabled>检查更新</button>
+      </div>
       <p id="offline-state" role="status">正在准备离线资源…</p>
       <p id="install-help">在 iPhone 上用 Safari 打开，轻点「分享」→「添加到主屏幕」，再从主屏幕打开。</p>
       <p>请在安装后开始记账。账本仅存在当前设备，浏览器与主屏幕应用的数据可能彼此独立。清除网站数据或移除应用可能丢失记录。</p>

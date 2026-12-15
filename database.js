@@ -119,5 +119,5 @@ const AssetDB = (() => {
       throw new Error("备份字段或记录顺序异常，未执行恢复。");
     return {book,prefs,exportedAt:input.exportedAt};
   }
-  return {open,save,backup,parseBackup,isCurrent};
+  return {open,save,backup,parseBackup,isCurrent,get busy() { return busy; }};
 })();
