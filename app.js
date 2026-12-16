@@ -686,11 +686,6 @@ function chooseProvider(type, onSelect) {
     picker.style.setProperty("--bottom", opensAbove ? innerHeight - box.top + gap + "px" : "auto");
     picker.style.setProperty("--menu-space", Math.max(22, opensAbove ? above : below) + "px");
   }
-  picker.onclick = event => {
-    if (!bank || event.target !== picker) return;
-    const rect = picker.getBoundingClientRect();
-    if (event.clientX<rect.left || event.clientX>rect.right || event.clientY<rect.top || event.clientY>rect.bottom) picker.close();
-  };
   $("provider-title").textContent = bank ? "选择银行" : type === "股票" ? "股票市场" : type;
   picker.style.setProperty("--color", categories[bank || type === "网络账户" ? "cash" : "investment"].color);
   const list = $("options");

@@ -239,9 +239,29 @@ function setupSheets() {
   }, true);
 
   for (const sheet of document.querySelectorAll("dialog:not(#allocation):not(#pin-panel)")) {
+    // Native dialogs retarget backdrop taps to the dialog itself, just like padding.
+    const outside = (x,y) => {
+      const rect = sheet.getBoundingClientRect();
+      return x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom;
+    };
+    let backdropStart;
+    sheet.addEventListener("pointerdown", event => {
+      backdropStart = event.isPrimary && event.button === 0 && event.target === sheet &&
+        outside(event.clientX,event.clientY) ? event : null;
+    });
+    const resetTap = () => { backdropStart = null; };
+    sheet.addEventListener("pointercancel", resetTap);
+    sheet.addEventListener("close", resetTap);
+    sheet.addEventListener("click", event => {
+      const start = backdropStart;
+      resetTap();
+      if (!start || event.target !== sheet || !sheet.open || saving) return;
+      if (Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY) <= 10 &&
+          outside(event.clientX,event.clientY)) dismissSheet(sheet);
+    });
     let pull,animation;
     const start=(x,y,target)=>{
-      if (sheet.classList.contains("bank-menu") || sheet.dataset.closing ||
+      if (outside(x,y) || sheet.classList.contains("bank-menu") || sheet.dataset.closing ||
           target.closest("input,textarea,select,button,canvas,.grip,a,summary,[contenteditable]")) return;
       const header=target.closest(".dialog-heading,.detail-top") || y-sheet.getBoundingClientRect().top<42;
       if (!header && (sheet.scrollTop>0 || target.closest("#order-list,#options"))) return;
