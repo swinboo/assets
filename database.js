@@ -73,7 +73,9 @@ const AssetDB = (() => {
     }
     for (const {accountId,...schedule} of schedules) byId.get(accountId).schedule = schedule;
     const book = Ledger.validateLedger({version:1,accounts:[...byId.values()]},Ledger.localDay());
-    const prefs = meta ? checkPrefs(meta) : {masked:false,fold:false};
+    const prefs = meta ? checkPrefs(meta) : {masked:false,fold:true};
+    // Older ledgers stored the previous default on every write.
+    if (meta && !meta.foldConfigured) prefs.fold = true;
     revision = meta?.revision ?? 0;
     return {book,prefs};
   }
@@ -106,7 +108,7 @@ const AssetDB = (() => {
               for (const row of old.values()) store.delete(key(row));
             }
           }
-          settings.put({key:"state",revision:revision+1,...checkPrefs(prefs)});
+          settings.put({key:"state",revision:revision+1,foldConfigured:true,...checkPrefs(prefs)});
         } catch (err) { failure = err; tx.abort(); }
       };
       try { await finished; }

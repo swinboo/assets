@@ -82,7 +82,12 @@
       <div id="rank-bars" role="group" aria-label="账户金额排名"></div>
     </div>
   </dialog>
-  <dialog id="picker"><div class="dialog-heading"><h2>添加账户</h2><button class="close" aria-label="关闭">×</button></div><div id="choices"></div></dialog>
+  <dialog id="picker" aria-labelledby="picker-title">
+    <div class="picker-panel">
+      <div class="dialog-heading"><h2 id="picker-title">添加账户</h2><button class="close" aria-label="关闭">×</button></div>
+      <div id="choices"></div>
+    </div>
+  </dialog>
   <dialog id="trend">
     <div class="dialog-heading"><h2>趋势图</h2><button class="close" aria-label="关闭">×</button></div>
     <div id="pairs" class="segmented"><button aria-pressed="true">净资产与负债</button><button>流动资金与投资</button></div>

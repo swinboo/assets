@@ -62,9 +62,13 @@ nav button { display:grid; place-items:center; flex:1; height:44px; color:#f5f5f
 nav svg { width:24px; height:24px; stroke-width:2.8 }
 #stats-open svg { stroke-width:3.3 }
 #more-open svg { stroke-width:4 }
-dialog { position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,510px); max-width:100%; max-height:94dvh; background:#19191c; border:0; border-radius:28px 28px 0 0; color:inherit; padding:20px 18px max(20px,env(safe-area-inset-bottom)); overscroll-behavior:contain }
+dialog,.picker-panel { position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,510px); max-width:100%; max-height:94dvh; background:#19191c; border:0; border-radius:28px 28px 0 0; color:inherit; padding:20px 18px max(20px,env(safe-area-inset-bottom)); overscroll-behavior:contain }
+/* The whole viewport receives taps, including above the visible panel. */
+#picker { inset:0; width:100%; height:100dvh; max-height:none; padding:0; overflow:hidden; border-radius:0; background:transparent }
+#picker::before { display:none }
+.picker-panel { position:absolute; overflow:auto }
 dialog::backdrop { background:#000a }
-dialog::before { content:""; display:block; width:44px; height:5px; background:#525259; border-radius:9px; margin:-9px auto 14px }
+dialog::before,.picker-panel::before { content:""; display:block; width:44px; height:5px; background:#525259; border-radius:9px; margin:-9px auto 14px }
 .dialog-heading { margin-bottom:20px }
 .icon-button,.close { background:#303036; border-radius:50%; width:38px; height:38px; font-size:23px; flex:none }
 summary::-webkit-details-marker { display:none }
@@ -99,7 +103,7 @@ canvas { display:block; width:100%; height:230px; margin-top:15px; touch-action:
 .panel h2 { font-size:26px; margin:3px 0 }
 .panel strong { color:var(--accent); font-size:14px }
 @media(max-width:360px) {
-  main,dialog { padding-inline:12px }
+  main,dialog,.picker-panel { padding-inline:12px }
   .group-head { gap:6px; padding:13px 10px }
   .account-row { padding:11px; gap:8px }
   .account-row b { font-size:16px }

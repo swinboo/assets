@@ -239,32 +239,39 @@ function setupSheets() {
   }, true);
 
   for (const sheet of document.querySelectorAll("dialog:not(#allocation):not(#pin-panel)")) {
-    // Native dialogs retarget backdrop taps to the dialog itself, just like padding.
+    const panel = sheet.querySelector(".picker-panel") || sheet;
     const outside = (x,y) => {
-      const rect = sheet.getBoundingClientRect();
+      const rect = panel.getBoundingClientRect();
       return x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom;
     };
     let backdropStart;
+    const resetTap = () => { backdropStart = null; };
+    const sameTap = point => backdropStart && point &&
+      Math.hypot(point.clientX-backdropStart.clientX,point.clientY-backdropStart.clientY) <= 10;
+    function endTap(event, point) {
+      const tapped = sameTap(point) && event.target === sheet && outside(point.clientX,point.clientY);
+      resetTap();
+      if (!tapped || !sheet.open || saving || sheet.dataset.closing) return;
+      // Suppress the compatibility click before revealing the underlying sheet.
+      if (event.cancelable) event.preventDefault();
+      dismissSheet(sheet);
+    }
     sheet.addEventListener("pointerdown", event => {
+      if (event.pointerType === "touch") return;
       backdropStart = event.isPrimary && event.button === 0 && event.target === sheet &&
         outside(event.clientX,event.clientY) ? event : null;
     });
-    const resetTap = () => { backdropStart = null; };
-    sheet.addEventListener("pointercancel", resetTap);
-    sheet.addEventListener("close", resetTap);
-    sheet.addEventListener("click", event => {
-      const start = backdropStart;
-      resetTap();
-      if (!start || event.target !== sheet || !sheet.open || saving) return;
-      if (Math.hypot(event.clientX-start.clientX,event.clientY-start.clientY) <= 10 &&
-          outside(event.clientX,event.clientY)) dismissSheet(sheet);
+    sheet.addEventListener("pointercancel", event => {
+      if (event.pointerType !== "touch") resetTap();
     });
+    sheet.addEventListener("close", resetTap);
+    sheet.addEventListener("click", event => endTap(event,event));
     let pull,animation;
     const start=(x,y,target)=>{
       if (outside(x,y) || sheet.classList.contains("bank-menu") || sheet.dataset.closing ||
           target.closest("input,textarea,select,button,canvas,.grip,a,summary,[contenteditable]")) return;
-      const header=target.closest(".dialog-heading,.detail-top") || y-sheet.getBoundingClientRect().top<42;
-      if (!header && (sheet.scrollTop>0 || target.closest("#order-list,#options"))) return;
+      const header=target.closest(".dialog-heading,.detail-top") || y-panel.getBoundingClientRect().top<42;
+      if (!header && (panel.scrollTop>0 || target.closest("#order-list,#options"))) return;
       if (target.closest(".detail-top")?.scrollTop>0) return;
       pull={x,y,dy:0,last:y,time:performance.now(),velocity:0};
     };
@@ -289,7 +296,7 @@ function setupSheets() {
       const state=pull;
       pull=null;
       if (!state?.dy && !sheet.classList.contains("pulling")) return;
-      const close=!cancel && (state.dy>Math.min(130,sheet.offsetHeight*.26) ||
+      const close=!cancel && (state.dy>Math.min(130,panel.offsetHeight*.26) ||
         (state.dy>36 && state.velocity>.65 && performance.now()-state.time<100));
       const start=sheet.style.transform;
       sheet.style.removeProperty("transform");
@@ -304,14 +311,26 @@ function setupSheets() {
       };
     }
     sheet.addEventListener("touchstart",e=>{
+      resetTap();
       if(e.touches.length!==1) return finish(true);
-      start(e.touches[0].clientX,e.touches[0].clientY,e.target);
+      const touch=e.touches[0];
+      if(e.target===sheet && outside(touch.clientX,touch.clientY)) {
+        backdropStart=touch;
+        return;
+      }
+      start(touch.clientX,touch.clientY,e.target);
     },{passive:true});
     sheet.addEventListener("touchmove",e=>{
+      if(e.touches.length!==1 || !sameTap(e.touches[0])) resetTap();
       if(pull && e.touches.length===1) move(e.touches[0].clientX,e.touches[0].clientY,e);
     },{passive:false});
-    sheet.addEventListener("touchend",()=>finish(false));
-    sheet.addEventListener("touchcancel",()=>finish(true));
+    sheet.addEventListener("touchend",e=>{
+      if(backdropStart && !e.touches.length && e.changedTouches[0]?.identifier===backdropStart.identifier)
+        endTap(e,e.changedTouches[0]);
+      else resetTap();
+      finish(false);
+    },{passive:false});
+    sheet.addEventListener("touchcancel",()=>{ resetTap(); finish(true); });
     sheet.addEventListener("pointerdown",e=>{
       if(e.pointerType==="touch" || e.button!==0) return;
       start(e.clientX,e.clientY,e.target);

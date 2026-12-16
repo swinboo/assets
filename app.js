@@ -592,11 +592,21 @@ function dismissSheet(sheet) {
   sheet.dataset.closing = "true";
   const offset = getComputedStyle(sheet).getPropertyValue("--offset").trim() || "0 48px";
   const exit = sheet.animate([{opacity:0,translate:offset}],{duration:280,easing:"ease",fill:"forwards"});
-  exit.onfinish = () => {
+  // A delayed WebKit animation callback must not leave the sheet inert.
+  const timeout = setTimeout(finishExit, 420);
+  sheet.addEventListener("close", cancelExit, {once:true});
+  function cancelExit() {
+    clearTimeout(timeout);
+    exit.onfinish = null;
+    sheet.removeEventListener("close", cancelExit);
     delete sheet.dataset.closing;
-    sheet.close();
     exit.cancel();
-  };
+  }
+  function finishExit() {
+    cancelExit();
+    sheet.close();
+  }
+  exit.onfinish = finishExit;
 }
 for (const btn of document.querySelectorAll(".close")) btn.onclick = () => dismissSheet(btn.closest("dialog"));
 for (const btn of document.querySelectorAll("nav button")) {
