@@ -448,15 +448,23 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
   .arrow { transition:transform var(--fold) }
   input[type=checkbox]::before { transition:transform .28s var(--settle) }
   input[type=checkbox],.segmented button,nav button { transition:background-color .24s,color .24s }
-  .quick-menu { transform-origin:20% 100% }
-  #more-menu { transform-origin:76% 100% }
+  nav { transition:scale .28s var(--settle),opacity .2s ease,filter .25s ease }
+  main:has(.quick-menu:popover-open) nav { opacity:0; scale:.55; filter:blur(5px); pointer-events:none }
+  .quick-menu { bottom:var(--tab-bottom); transform-origin:50% 100%; --offset:0 6px; --zoom:.46 }
+  #more-menu { transform:none }
+  @keyframes menu-in {
+    from { opacity:0; translate:0 6px; scale:.46; border-radius:50%; filter:blur(6px) }
+    72% { opacity:1; translate:0 -3px; scale:1.015; filter:blur(0) }
+    to { opacity:1; translate:0 0; scale:1; border-radius:24px }
+  }
   dialog[data-closing] { pointer-events:none }
   dialog { --offset:0 58px; --zoom:.985 }
   #allocation { --offset:-15% 0; --zoom:1 }
   #allocation[open] { animation:none }
-  .quick-menu,dialog.bank-menu { --offset:0 10px; --zoom:.93 }
-  dialog[open],.quick-menu:popover-open { animation:surface-in .42s var(--settle) }
-  .quick-menu:popover-open,dialog.bank-menu[open] { animation-duration:.32s }
+  dialog.bank-menu { --offset:0 10px; --zoom:.93 }
+  dialog[open] { animation:surface-in .42s var(--settle) }
+  .quick-menu:popover-open { animation:menu-in .4s ease-out }
+  dialog.bank-menu[open] { animation-duration:.32s }
   dialog[open]::backdrop { animation:fade-in .32s ease }
   #keypad:not([hidden]) { --offset:0 35%; --zoom:1; animation:surface-in .4s var(--settle) }
   #change-form:not([hidden]) .entry-line { animation:fade-in .28s ease }
@@ -496,8 +504,12 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
 .grip { touch-action:none; cursor:grab; color:#a9a9b4; font-size:26px }
 #order-error { color:#ff99a7 }
 dialog.pulling,dialog.drag-exit,dialog.drag-exit::backdrop { transition:none!important }
-#allocation.swiping { transition:none; pointer-events:none }
-#allocation.swiping::backdrop { animation:none; opacity:var(--shade,0); transition:opacity .18s ease }
+#allocation,#allocation::backdrop { transition:none }
+body:has(#allocation.swiping) main { overflow-x:clip }
+#allocation.swiping { pointer-events:none }
+#allocation.swiping :is(.share,.debt-ratio) { transform-origin:0 0 }
+#allocation.swiping .debt-track { z-index:1 }
+#allocation.swiping::backdrop { animation:none; background:transparent }
 dialog[data-closing] { pointer-events:none }
 #detail .detail-top::before { content:""; position:absolute; top:9px; left:calc(50% - 20px); width:40px; height:4px; border-radius:3px; background:#646469 }
 .entry-item { --pull:0px }

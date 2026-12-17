@@ -12,7 +12,8 @@ let editorMode = "new";
 let toastTimer;
 
 let saving = false;
-const prefs = () => ({masked,fold:$("fold-setting").checked});
+let foldOnOpen = true;
+const prefs = () => ({masked,fold:foldOnOpen});
 async function persist(next, options = prefs()) {
   const checked = validateLedger(next, today());
   if (storageBlocked || saving) throw new Error("暂时无法保存，请刷新后重试。");
@@ -121,7 +122,7 @@ function renderGroups() {
     const block = element("section", "group");
     block.id = "group-" + key;
     block.style.setProperty("--color", group.color);
-    const rail = action(block, "", () => revealAllocation(rail), "allocation-rail");
+    const rail = action(block, "", () => revealAllocation(), "allocation-rail");
     rail.title = "查看资产分配比";
     rail.setAttribute("aria-label", group.label + "，查看资产分配比");
     rail.setAttribute("aria-haspopup", "dialog");
@@ -174,6 +175,7 @@ function renderAllocation(values) {
         ratio > 100 && ratio < 101 ? ">100%" : Math.round(ratio).toLocaleString("zh-CN")+"%";
     }
     const bar = action(track,"",()=>openCategory("debt"),"debt-ratio");
+    bar.dataset.category="debt";
     bar.style.setProperty("--ratio",Math.min(100,ratio ?? 0)+"%");
     bar.style.setProperty("--color",categories.debt.color);
     bar.classList.toggle("undefined-ratio",ratio===null);
@@ -194,6 +196,7 @@ function renderAllocation(values) {
     const row = action(stack, "", () => openCategory(key), "share");
     row.setAttribute("aria-haspopup","dialog");
     row.style.setProperty("--color", group.color);
+    row.dataset.category=key;
     row.style.flex = percent + " 1 0";
     row.classList.toggle("compact",percent < 16);
     row.append(element("b","", percent < 1 ? "<1%" : percent > 99 && values[key] !== values.assets ? ">99%" : Math.round(percent) + "%"),element("span","",group.label));
@@ -1303,14 +1306,28 @@ async function saveSetting(options) {
     return true;
   } catch (err) { message($("settings-error"),err.message); notify(err.message); return false; }
 }
-function resetGroups() {
+function resetGroups(fold = foldOnOpen) {
+  foldOnOpen = fold;
+  $("fold-setting").checked = fold;
   collapsed.clear();
-  if ($("fold-setting").checked) for (const key of Object.keys(categories)) collapsed.add(key);
+  if (fold) for (const key of Object.keys(categories)) collapsed.add(key);
 }
+// A cached standalone page can be restored without running initialize again.
+// A normal foreground switch only fires visibilitychange and keeps manual folds.
+window.addEventListener("pageshow", event => {
+  if (!event.persisted || !(navigator.standalone || matchMedia("(display-mode: standalone)").matches)) return;
+  $("fold-setting").checked = foldOnOpen;
+  if (!foldOnOpen || document.querySelector("main").hidden) return;
+  resetGroups();
+  renderGroups();
+});
 $("fold-setting").onchange = async () => {
   const fold = $("fold-setting").checked;
-  if (!await saveSetting(prefs())) $("fold-setting").checked = !fold;
-  resetGroups();
+  if (!await saveSetting({...prefs(),fold})) {
+    $("fold-setting").checked = foldOnOpen;
+    return;
+  }
+  resetGroups(fold);
   renderGroups();
 };
 $("mask-setting").onchange = () => $("privacy").click();
@@ -1434,7 +1451,7 @@ async function initialize() {
     const data = await AssetDB.open();
     personal = data.book;
     masked = data.prefs.masked;
-    $("fold-setting").checked = data.prefs.fold;
+    foldOnOpen = data.prefs.fold;
     await catchUp();
   } catch {
     $("pin-settings").disabled = true;

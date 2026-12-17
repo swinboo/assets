@@ -46,23 +46,79 @@ function rollAmount(node,previous) {
   },560);
 }
 
-function revealAllocation(rail) {
-  const dialog=$("allocation");
-  const start=rail.getBoundingClientRect();
-  dialog.showModal();
-  dialog.scrollTop=0;
-  if (reduceMotion.matches) return;
-  const box=dialog.getBoundingClientRect();
-  const clip = [start.top-box.top,box.right-start.right,box.bottom-start.bottom,start.left-box.left]
-    .map(n=>Math.max(0,n)+"px").join(" ");
-  dialog.animate([{clipPath:"inset("+clip+" round 0 30px 30px 0)"},
-    {clipPath:"inset(0px 0px 0px 0px round 0 0 0 0)"}],{duration:520,easing:settle});
+// Map each chart segment to its own home rail. Taps and drags share one timeline.
+function allocationMotion(page) {
+  const returning=page.open;
+  page.classList.add("swiping");
+  if (!page.open) page.showModal();
+  const tracks=[];
+  const track=(node,frames)=>{
+    const animation=node.animate(frames,{duration:1000,fill:"both"});
+    animation.pause();
+    tracks.push(animation);
+  };
+  const fadeIn=[{opacity:0},{opacity:0,offset:.56},{opacity:1}];
+  const fadeOut=[{opacity:1},{opacity:0,offset:.16},{opacity:0}];
+  const width=page.offsetWidth;
+  track(page,[{backgroundColor:"transparent"},{backgroundColor:"#000"}]);
+  track(page.querySelector(".dialog-heading"),fadeIn);
+  for(const node of document.querySelectorAll("main header,.overview,main nav,.empty"))
+    track(node,[{opacity:1,transform:"translateY(0)"},{opacity:0,transform:"translateY(-22px)",offset:.6},{opacity:0}]);
+  for(const group of document.querySelectorAll("#account-list .group")) {
+    track(group,[{transform:"translateX(0)"},{transform:"translateX("+width+"px)"}]);
+    track(group.querySelector(".allocation-rail"),fadeOut);
+  }
+  for(const node of page.querySelectorAll(".share,.debt-ratio,#allocation-content p")) {
+    const rail=document.querySelector("#group-"+node.dataset.category+" .allocation-rail");
+    const box=node.getBoundingClientRect();
+    if (!rail || !box.height || !box.width) {
+      track(node,fadeIn);
+      continue;
+    }
+    const from=rail.getBoundingClientRect();
+    const transform="translate("+ (from.left-box.left)+"px,"+(from.top-box.top)+"px) scale("+
+      from.width/box.width+"," +from.height/box.height+")";
+    track(node,[{transform},{transform:"translate(0,0) scale(1,1)"}]);
+    for(const label of node.children) track(label,fadeIn);
+  }
+  let progress=returning ? 1 : 0;
+  function seek(value) {
+    progress=value;
+    for(const animation of tracks) animation.currentTime=value*1000;
+  }
+  function settleAt(end,dragged=false) {
+    const start=progress;
+    const duration=reduceMotion.matches ? 0 : dragged ? 170+230*Math.abs(end-start) : 440;
+    const began=performance.now();
+    function frame(now) {
+      const t=duration ? Math.max(0,Math.min(1,(now-began)/duration)) : 1;
+      const eased=dragged ? 1-(1-t)**3 : t*t*(3-2*t);
+      seek(start+(end-start)*eased);
+      if(t<1 && page.open) return requestAnimationFrame(frame);
+      if(!end) page.close();
+      for(const animation of tracks) animation.cancel();
+      page.classList.remove("swiping");
+    }
+    frame(began);
+  }
+  seek(progress);
+  return {seek,settleAt,width};
+}
+
+function revealAllocation() {
+  const page=$("allocation");
+  if (reduceMotion.matches) return page.showModal();
+  allocationMotion(page).settleAt(1);
 }
 
 function setupAllocationSwipe() {
   const page=$("allocation");
   let gesture;
-  const position = progress => "translate3d("+((progress-1)*100)+"%,0,0)";
+  page.querySelector(".close").onclick=()=>{
+    if(page.classList.contains("swiping")) return;
+    if(reduceMotion.matches) page.close();
+    else allocationMotion(page).settleAt(0);
+  };
   function finish(cancel, time) {
     const g=gesture;
     gesture=null;
@@ -71,21 +127,7 @@ function setupAllocationSwipe() {
     const complete=!cancel && velocity>-.5 &&
       (g.dx>=g.width*.35 || (g.dx>=48 && velocity>.5));
     const end=Number(complete ? !g.returning : g.returning);
-    const duration=reduceMotion.matches ? 0 : 180+220*Math.abs(end-g.progress);
-    page.style.setProperty("--shade",end);
-    const slide=page.animate([{transform:position(g.progress)},{transform:position(end)}],
-      {duration,easing:settle,fill:"forwards"});
-    slide.onfinish=()=>{
-      if (!end) {
-        page.close();
-        // Finish the native close before restoring the normal exit transition.
-        getComputedStyle(page).display;
-      }
-      page.classList.remove("swiping");
-      page.style.removeProperty("transform");
-      page.style.removeProperty("--shade");
-      slide.cancel();
-    };
+    g.motion.settleAt(end,true);
   }
   document.addEventListener("touchstart",e=>{
     if (e.touches.length!==1) return finish(true);
@@ -107,9 +149,8 @@ function setupAllocationSwipe() {
       if (dx<=Math.abs(dy)*1.4 || page.open!==g.returning ||
           document.querySelector("dialog[open]:not(#allocation)")) return finish(true);
       g.active=true;
-      page.classList.add("swiping");
-      if (!g.returning) page.showModal();
-      g.width=page.offsetWidth;
+      g.motion=allocationMotion(page);
+      g.width=g.motion.width;
     }
     e.preventDefault();
     const speed=(dx-g.dx)/Math.max(e.timeStamp-g.time,1);
@@ -118,9 +159,7 @@ function setupAllocationSwipe() {
     g.time=e.timeStamp;
     g.dx=dx;
     const distance=Math.min(1,Math.max(0,dx/g.width));
-    g.progress=g.returning ? 1-distance : distance;
-    page.style.transform=position(g.progress);
-    page.style.setProperty("--shade",g.progress);
+    g.motion.seek(g.returning ? 1-distance : distance);
   },{passive:false});
   document.addEventListener("touchend",e=>{
     if (gesture?.active && e.cancelable) e.preventDefault();

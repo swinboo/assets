@@ -198,8 +198,7 @@ const refreshDatabase = (() => {
         try {
           await persist(data.book,data.prefs);
           masked=data.prefs.masked;
-          $("fold-setting").checked=data.prefs.fold;
-          resetGroups();
+          resetGroups(data.prefs.fold);
           $("db-files").close();
           page.close();
           await catchUp();
