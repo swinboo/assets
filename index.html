@@ -46,9 +46,11 @@
           <div class="summary-label">
             <button id="summary-switch" aria-controls="summary-amount"><span id="summary-title">我的净资产</span>　CNY</button>
             <button id="privacy"></button>
+            <button id="delta-toggle" aria-label="资产变化" aria-expanded="false" aria-controls="delta-row"></button>
           </div>
           <button id="add-account" aria-label="新建账户">＋</button>
           <h1 id="summary-amount" aria-live="polite" aria-atomic="true"></h1>
+          <div id="delta-row" inert><div><button id="delta-period" aria-live="polite"></button></div></div>
         </div>
       </section>
       <section id="accounts" aria-label="账户分组">

@@ -13,7 +13,12 @@ let toastTimer;
 
 let saving = false;
 let foldOnOpen = true;
-const prefs = () => ({masked,fold:foldOnOpen});
+let showDelta = false, deltaPeriod = "month";
+const prefs = () => ({masked,fold:foldOnOpen,showDelta,deltaPeriod});
+function loadDeltaPrefs(options) {
+  showDelta = options.showDelta ?? false;
+  deltaPeriod = options.deltaPeriod ?? "month";
+}
 async function persist(next, options = prefs()) {
   const checked = validateLedger(next, today());
   if (storageBlocked || saving) throw new Error("暂时无法保存，请刷新后重试。");
@@ -288,12 +293,51 @@ const summaries = [
   { key:"debt", label:"我的负债" }
 ];
 let summaryIndex = 0;
+const periods = {
+  month: {label:"本月", next:"year", start:day=>day.slice(0,7)+"-01"},
+  year: {label:"本年", next:"day", start:day=>day.slice(0,4)+"-01-01"},
+  day: {label:"今日", next:"month", start:day=>day}
+};
+function renderDelta() {
+  const toggle = $("delta-toggle"), button = $("delta-period");
+  toggle.setAttribute("aria-expanded",showDelta);
+  $("delta-row").inert = !showDelta;
+  button.replaceChildren();
+  button.removeAttribute("aria-label");
+  if (!showDelta) return;
+  const {key} = summaries[summaryIndex];
+  const {label,next,start} = periods[deltaPeriod];
+  const baseline = atDay(series,dayOffset(start(today()),-1))?.[key];
+  let text = "••••••";
+  if (!masked) {
+    text = "暂无期初记录";
+    if (baseline != null) {
+      const diff = series.at(-1)[key] - baseline;
+      const sign = diff > 0 ? "+" : "";
+      text = sign + money(diff);
+      if (baseline > 0) text += "　" + sign + (diff / baseline * 100).toFixed(2) + "%";
+    }
+  }
+  button.append(label,element("span","",text));
+  button.setAttribute("aria-label",label+"变化 "+text+"，切换至"+periods[next].label);
+}
+$("delta-toggle").append(icon("trend"));
+async function setDelta(visible,period) {
+  const options = {...prefs(),showDelta:visible,deltaPeriod:period};
+  if (await saveSetting(options)) {
+    loadDeltaPrefs(options);
+    renderDelta();
+  }
+}
+$("delta-toggle").onclick = () => setDelta(!showDelta,deltaPeriod);
+$("delta-period").onclick = () => setDelta(true,periods[deltaPeriod].next);
 function renderSummary() {
   const { key, label } = summaries[summaryIndex];
   const next = summaries[(summaryIndex + 1) % summaries.length];
   $("summary-title").textContent = label;
   $("summary-switch").setAttribute("aria-label", label + " CNY，切换至" + next.label);
   $("summary-amount").textContent = money(series.at(-1)?.[key] ?? 0);
+  renderDelta();
 }
 $("summary-switch").ondblclick = event => event.preventDefault();
 $("summary-switch").onclick = () => {
@@ -1465,6 +1509,7 @@ async function initialize() {
     personal = data.book;
     masked = data.prefs.masked;
     foldOnOpen = data.prefs.fold;
+    loadDeltaPrefs(data.prefs);
     await catchUp();
   } catch {
     $("pin-enabled").disabled = $("pin-settings").disabled = true;

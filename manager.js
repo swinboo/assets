@@ -198,6 +198,7 @@ const refreshDatabase = (() => {
         try {
           await persist(data.book,data.prefs);
           masked=data.prefs.masked;
+          loadDeltaPrefs(data.prefs);
           resetGroups(data.prefs.fold);
           $("db-files").close();
           page.close();

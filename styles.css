@@ -18,8 +18,18 @@ header { padding-bottom:28px }
 #summary-amount { pointer-events:none }
 .summary-label { display:flex; align-items:center; gap:4px; font-size:15px; color:#ccccd6 }
 #summary-switch::after { content:""; position:absolute; inset:0 54px 0 0 }
-#privacy { position:relative; vertical-align:middle; padding:6px; line-height:0 }
-#privacy svg { width:20px; height:20px; color:#a5a5b2 }
+#privacy,#delta-toggle { position:relative; vertical-align:middle; padding:6px; line-height:0; color:#a5a5b2 }
+#privacy svg,#delta-toggle svg { width:20px; height:20px }
+#delta-toggle[aria-expanded=true] { color:var(--accent) }
+#delta-row { display:grid; grid-template-rows:1fr; opacity:1 }
+#delta-row[inert] { grid-template-rows:0fr; opacity:0 }
+#delta-row>div { min-height:0; overflow:hidden }
+#delta-period { position:relative; display:flex; align-items:baseline; text-align:left; gap:10px; padding:7px 0 2px; color:var(--soft); font-size:14px; font-variant-numeric:tabular-nums }
+#delta-period span { color:#dedee4; overflow-wrap:anywhere }
+#delta-period::after { content:"›"; color:#888890 }
+@media (prefers-reduced-motion:no-preference) {
+  #delta-row { transition:grid-template-rows .36s var(--settle),opacity .24s ease }
+}
 #add-account { position:absolute; right:0; top:12px; background:var(--accent); color:#101326; width:46px; height:46px; border-radius:50%; font-size:30px; line-height:1 }
 h1 { font-size:clamp(34px,10vw,48px); line-height:1.16; letter-spacing:-.04em; padding-right:51px; overflow-wrap:anywhere }
 h2 { font-size:19px; overflow-wrap:anywhere }
@@ -557,6 +567,7 @@ html.ledger-covered :is(main > *, dialog, [popover], #toast) {
 #pin-form label { display:block; margin-bottom:0 }
 #pin-form input { background:#1c1c1f; padding:13px 16px; text-align:center; letter-spacing:6px; font-size:20px }
 #pin-form input::placeholder { font-size:16px; letter-spacing:0 }
+#pin-entry:placeholder-shown { caret-color:transparent }
 #pin-pad { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:18px 0 12px }
 #pin-pad button { height:clamp(44px,7.6dvh,68px); border-radius:18px; background:#242426; font-size:27px }
 #pin-pad button:nth-child(10) { grid-column:2 }

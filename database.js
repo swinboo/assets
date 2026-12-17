@@ -24,7 +24,15 @@ const AssetDB = (() => {
   function checkPrefs(prefs) {
     if (typeof prefs?.masked !== "boolean" || typeof prefs.fold !== "boolean")
       throw new Error("设置格式错误。");
-    return {masked:prefs.masked,fold:prefs.fold};
+    const result = {masked:prefs.masked,fold:prefs.fold};
+    // Preserve the exact shape of older v1 backups during validation.
+    if ("showDelta" in prefs || "deltaPeriod" in prefs) {
+      if (typeof prefs.showDelta !== "boolean" || !["day","month","year"].includes(prefs.deltaPeriod))
+        throw new Error("资产变化设置格式错误。");
+      result.showDelta = prefs.showDelta;
+      result.deltaPeriod = prefs.deltaPeriod;
+    }
+    return result;
   }
   async function connect() {
     const req = indexedDB.open("assets-ledger",1);
