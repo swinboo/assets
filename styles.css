@@ -526,20 +526,34 @@ dialog[data-closing] { pointer-events:none }
 
 #auto-lock-row { padding-block:10px }
 #auto-lock { width:auto; max-width:70%; margin:0; padding-inline:4px; color:var(--accent); background:transparent; text-align:right }
-html.ledger-covered body,html.ledger-covered body * { visibility:hidden !important }
+/* Cover top-layer dialogs and popovers as well as the underlying ledger. */
+html.ledger-covered :is(main > *, dialog, [popover], #toast) {
+  filter:blur(24px) brightness(.55) !important;
+  transition:none !important;
+}
 #pin-panel[data-locked],#pin-panel[data-locked]::backdrop { animation:none; transition:none }
 #pin-settings { width:100%; font-size:16px }
 #pin-settings span:last-child { color:var(--soft); font:24px/1 Arial }
-#pin-panel { margin:auto; max-height:100dvh; height:100dvh; border-radius:0; background:#050506; padding:clamp(32px,12dvh,110px) 28px 32px }
+#pin-panel { margin:auto; max-height:100dvh; height:100dvh; border-radius:0; background:#050506; padding:max(env(safe-area-inset-top),6dvh) 28px max(12px,env(safe-area-inset-bottom)) }
 #pin-panel::before { display:none }
 #pin-panel::backdrop { background:#050506 }
-#pin-form { max-width:360px; margin:auto }
+#pin-form { max-width:360px; margin:auto; text-align:center }
 #pin-form svg { display:block; margin:auto; width:36px; height:36px; color:var(--accent) }
 #pin-title { text-align:center; font-size:22px; margin:16px 0 30px }
-#pin-form label { display:block; margin-bottom:16px }
-#pin-form input { background:#1c1c1f; padding:13px 16px; letter-spacing:6px; font-size:20px }
+#pin-form label { display:block; margin-bottom:0 }
+#pin-form input { background:#1c1c1f; padding:13px 16px; text-align:center; letter-spacing:6px; font-size:20px }
 #pin-form input::placeholder { font-size:16px; letter-spacing:0 }
-#pin-form .row { margin-top:24px }
-#pin-form button { margin:0; min-height:48px }
-#pin-submit { flex:1 }
-#pin-error { color:#ff99a7 }
+#pin-pad { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; margin:18px 0 12px }
+#pin-pad button { height:clamp(44px,7.6dvh,68px); border-radius:18px; background:#242426; font-size:27px }
+#pin-pad button:nth-child(10) { grid-column:2 }
+#pin-pad button:last-child { background:transparent }
+#pin-cancel { margin:0; background:none; color:var(--accent); min-height:44px }
+#pin-note { font-size:13px; line-height:1.5 }
+#pin-error { color:#ff99a7; font-size:14px }
+#pin-error[hidden] { display:block!important; visibility:hidden }
+#pin-form #pin-error { height:21px; margin:5px 0 }
+@media (max-height:680px) {
+  #pin-form svg { display:none }
+  #pin-title { margin:0 0 10px }
+  #pin-pad { gap:5px; margin:8px 0 }
+}

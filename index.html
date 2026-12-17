@@ -27,12 +27,11 @@
     <form id="pin-form" autocomplete="off">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3M12 15v2"/></svg>
       <h2 id="pin-title">解锁资产簿</h2>
-      <label id="pin-current-label">当前密码<input id="pin-current" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="current-password" placeholder="6 位数字"></label>
-      <label>新密码<input id="pin-new" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password" placeholder="6 位数字"></label>
-      <label>确认新密码<input id="pin-repeat" type="password" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" required autocomplete="new-password" placeholder="再次输入"></label>
-      <p id="pin-note">仅保护本机应用入口，账本和备份不会加密。请记住密码，忘记后无法在线找回。</p>
+      <label><span id="pin-prompt"></span><input id="pin-entry" type="password" inputmode="none" maxlength="4" autocomplete="off" aria-describedby="pin-error"></label>
       <p id="pin-error" role="alert" hidden></p>
-      <div class="row"><button type="button" id="pin-cancel" class="secondary">取消</button><button class="primary" id="pin-submit">解锁</button></div>
+      <p id="pin-note">密码仅保护本机应用入口，账本和备份不会加密。请记住密码，忘记后无法在线找回。</p>
+      <div id="pin-pad" role="group" aria-label="数字键盘"></div>
+      <button type="button" id="pin-cancel" class="secondary">取消</button>
     </form>
   </dialog>
   <main inert hidden>
@@ -125,7 +124,8 @@
       <div class="sheet-body">
         <label class="row panel">隐藏金额<input type="checkbox" id="mask-setting"></label>
         <label class="row panel">打开账本时收起全部分组<input type="checkbox" id="fold-setting" checked autocomplete="off"></label>
-        <button class="panel row" id="pin-settings"><span>设置密码</span><span aria-hidden="true">›</span></button>
+        <label class="row panel">密码保护<input type="checkbox" role="switch" id="pin-enabled" autocomplete="off"></label>
+        <button class="panel row" id="pin-settings" hidden><span>修改密码</span><span aria-hidden="true">›</span></button>
         <label id="auto-lock-row" class="panel row" hidden>自动锁定
           <select id="auto-lock" aria-label="自动锁定">
             <option value="0">立即</option>

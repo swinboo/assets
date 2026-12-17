@@ -53,6 +53,7 @@ const AssetDB = (() => {
     const get = store.get("pin");
     get.onsuccess = () => {
       if (get.result?.hash !== previous?.hash) tx.abort();
+      else if (next === null) store.delete("pin");
       else store.put(next);
     };
     await finished;

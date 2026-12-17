@@ -1454,7 +1454,7 @@ async function initialize() {
     foldOnOpen = data.prefs.fold;
     await catchUp();
   } catch {
-    $("pin-settings").disabled = true;
+    $("pin-enabled").disabled = $("pin-settings").disabled = true;
     storageBlocked = true;
   }
   resetGroups();
