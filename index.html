@@ -88,13 +88,17 @@
       <div id="choices"></div>
     </div>
   </dialog>
-  <dialog id="trend">
-    <div class="dialog-heading"><h2>趋势图</h2><button class="close" aria-label="关闭">×</button></div>
-    <div id="pairs" class="segmented"><button aria-pressed="true">净资产与负债</button><button>流动资金与投资</button></div>
-    <div class="segmented" id="ranges"><button>30 天</button><button aria-pressed="true">6 个月</button><button>1 年</button><button>年初至今</button><button>自定义</button></div>
-    <div id="custom" class="fields split" hidden><label>开始日期<input type="date" id="from"></label><label>结束日期<input type="date" id="to"></label></div>
-    <p id="period"></p><div id="comparison"></div><canvas id="chart" aria-label="资产对比趋势"></canvas>
-    <div id="readout"></div>
+  <dialog id="trend" class="sheet-shell">
+    <div class="sheet-panel split-panel">
+      <div class="dialog-heading"><h2>趋势图</h2><button class="close" aria-label="关闭">×</button></div>
+      <div class="sheet-body">
+        <div id="pairs" class="segmented"><button aria-pressed="true">净资产与负债</button><button>流动资金与投资</button></div>
+        <div class="segmented" id="ranges"><button>30 天</button><button aria-pressed="true">6 个月</button><button>1 年</button><button>年初至今</button><button>自定义</button></div>
+        <div id="custom" class="fields split" hidden><label>开始日期<input type="date" id="from"></label><label>结束日期<input type="date" id="to"></label></div>
+        <p id="period"></p><div id="comparison"></div><canvas id="chart" aria-label="资产对比趋势"></canvas>
+        <div id="readout"></div>
+      </div>
+    </div>
   </dialog>
   <dialog id="flows" class="sheet-shell" aria-labelledby="flows-title">
     <div class="sheet-panel split-panel">
@@ -149,9 +153,13 @@
       </div>
     </div>
   </dialog>
-  <dialog id="monthly">
-    <div class="dialog-heading"><h2>资产月报</h2><button class="close" aria-label="关闭">×</button></div>
-    <label>历史月份<select id="month"></select></label><div id="report"></div>
+  <dialog id="monthly" class="sheet-shell">
+    <div class="sheet-panel split-panel">
+      <div class="dialog-heading"><h2>资产月报</h2><button class="close" aria-label="关闭">×</button></div>
+      <div class="sheet-body">
+        <label>历史月份<select id="month"></select></label><div id="report"></div>
+      </div>
+    </div>
   </dialog>
   <dialog id="provider-picker" aria-labelledby="provider-title">
     <div class="dialog-heading"><button class="close" aria-label="返回">‹</button><h2 id="provider-title"></h2></div>

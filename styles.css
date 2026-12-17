@@ -64,7 +64,11 @@ nav button { display:grid; place-items:center; flex:1; height:44px; color:#f5f5f
 nav svg { width:24px; height:24px; stroke-width:2.8 }
 #stats-open svg { stroke-width:3.3 }
 #more-open svg { stroke-width:4 }
-dialog,.sheet-panel { position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,510px); max-width:100%; max-height:94dvh; background:#19191c; border:0; border-radius:28px 28px 0 0; color:inherit; padding:20px 18px max(20px,env(safe-area-inset-bottom)); overscroll-behavior:contain }
+:root { --sheet-height:min(90dvh,calc(100dvh - env(safe-area-inset-top,0px) - 12px)) }
+@media (min-height:760px) {
+  #account-actions,#history-filter { --sheet-height:50dvh }
+}
+dialog,.sheet-panel { position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,510px); max-width:100%; height:var(--sheet-height); max-height:var(--sheet-height); background:#19191c; border:0; border-radius:28px 28px 0 0; color:inherit; padding:20px 18px max(20px,env(safe-area-inset-bottom)); overscroll-behavior:contain }
 /* The whole viewport receives taps, including above the visible panel. */
 dialog.sheet-shell { inset:0; width:100%; height:100dvh; max-height:none; padding:0; overflow:hidden; border-radius:0; background:transparent }
 dialog.sheet-shell::before { display:none }
@@ -151,7 +155,7 @@ input[type=checkbox]:checked::before { transform:translateX(20px) }
 [aria-expanded=true]>.group-summary { visibility:hidden }
 .wallet-icon { width:30px; height:30px; flex:none }
 .dots { color:#414141; letter-spacing:2px; display:block; line-height:14px }
-#allocation,#detail { padding:0; background:black; height:94dvh }
+#allocation,#detail { padding:0; background:black }
 #allocation::before,#detail::before { display:none }
 #allocation[open] { display:flex; flex-direction:column; height:100dvh; max-height:100dvh; border-radius:0; overflow:hidden; overscroll-behavior:none }
 #allocation .dialog-heading { margin:calc(16px + env(safe-area-inset-top)) 16px 10px }
@@ -216,7 +220,6 @@ dialog :is(h2, #account-title, #options)[tabindex="-1"]:focus { outline:none }
 .history-row:nth-child(even) { background:#151517 }
 .history-row div:last-child { text-align:right; display:flex; flex-direction:column; justify-content:space-between; max-width:54% }
 .history-row small { margin-top:4px; font-size:13px }
-#change-form { min-height:calc(94dvh - 144px) }
 #change-form input { margin:0; padding:0; background:transparent; border:none; border-radius:0; caret-color:#739aff }
 #change-form .row { color:#aaa; font-size:15px; min-height:40px }
 #operation { white-space:nowrap; color:white }
@@ -245,7 +248,7 @@ dialog :is(h2, #account-title, #options)[tabindex="-1"]:focus { outline:none }
 #detail::backdrop { background:#000e }
 
 
-#editor.bank-form { max-height:min(94dvh,calc(100dvh - env(safe-area-inset-top) - 12px)); padding:0 16px calc(24px + env(safe-area-inset-bottom)); background:#19191b }
+#editor.bank-form { padding:0 16px calc(24px + env(safe-area-inset-bottom)); background:#19191b }
 .bank-form::before,.bank-form #editor-title,.bank-form #preferences>small,.bank-form .dialog-actions { display:none }
 #editor.bank-form .dialog-heading { background:#19191b; top:0; z-index:2; margin:0; padding-top:16px }
 .bank-form #classification { padding:8px 14px 12px }
@@ -270,7 +273,7 @@ dialog :is(h2, #account-title, #options)[tabindex="-1"]:focus { outline:none }
 .bank-form #recurring { margin:0 -16px; background:#19191b; border:0; padding-top:28px }
 .bank-form #recurring>label { padding:0 16px }
 #auto-tip { padding:14px 16px; background:black; border-radius:12px; font-size:13px }
-#provider-picker.bank-menu { --menu-height:min(54dvh,var(--menu-space)); inset:var(--top) auto var(--bottom) var(--left); margin:0; padding:10px; width:min(268px,82vw); border-radius:26px; max-height:var(--menu-height); background:#202023f7; border:1px solid #444; box-shadow:0 10px 32px #0008; backdrop-filter:blur(20px) }
+#provider-picker.bank-menu { height:auto; --menu-height:min(54dvh,var(--menu-space)); inset:var(--top) auto var(--bottom) var(--left); margin:0; padding:10px; width:min(268px,82vw); border-radius:26px; max-height:var(--menu-height); background:#202023f7; border:1px solid #444; box-shadow:0 10px 32px #0008; backdrop-filter:blur(20px) }
 .bank-menu::backdrop { background:#0002 }
 .bank-menu::before,#provider-picker.bank-menu .dialog-heading { display:none }
 .bank-form #preferences { background:none; padding:0 }
@@ -294,13 +297,11 @@ dialog :is(h2, #account-title, #options)[tabindex="-1"]:focus { outline:none }
 .quick-menu button:hover,.quick-menu button:focus-visible,nav button:open { background:#35353b }
 .quick-menu svg { color:var(--accent); width:20px }
 body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open) #more-open { background:#34394d; color:#bfceff }
-#breakdown,#editor.quick-balance { max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top) - 12px)); overflow:auto }
+#breakdown,#editor.quick-balance { overflow:auto }
 /* Keep scrolling content clipped below the handle and heading. */
 .split-panel {
-  --sheet-height:min(90dvh,calc(100dvh - env(safe-area-inset-top) - 12px));
-  display:flex; flex-direction:column; max-height:var(--sheet-height); overflow:hidden;
+  display:flex; flex-direction:column; overflow:hidden;
 }
-:is(#settings,#journal) .split-panel { height:var(--sheet-height) }
 .split-panel::before,.split-panel .dialog-heading { flex:none }
 .sheet-body { min-height:0; overflow:auto; overscroll-behavior:contain }
 #editor.quick-balance .dialog-actions { display:none }
@@ -322,7 +323,7 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
 
 /* Switching from keypad to history must not interpolate the display mode. */
 #detail[open] { transition:none; flex-direction:column }
-#detail[open]:has(#change-form:not([hidden])) { display:flex; height:93dvh; padding-bottom:0; overflow:hidden }
+#detail[open]:has(#change-form:not([hidden])) { display:flex; padding-bottom:0; overflow:hidden }
 #detail:has(#change-form:not([hidden])) .detail-top { flex:1; overflow:auto; padding-bottom:14px }
 #detail #dismiss,#sign { padding:0; display:inline-grid; place-items:center; vertical-align:middle }
 #cancel-tools { display:flex; align-items:center; gap:4px }
@@ -414,7 +415,7 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
 
 
 /* Personal database */
-#database { height:94dvh; background:#111113 }
+#database { background:#111113 }
 #database .dialog-heading { margin-bottom:10px }
 .db-caption,#db-files p,#db-rule,#db-label,.db-empty { color:var(--soft); font-size:14px }
 .db-caption button,#db-filter,#db-add,#db-files summary { color:var(--accent); font-size:15px; min-height:44px; flex:none }

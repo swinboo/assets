@@ -617,13 +617,13 @@ for (const btn of document.querySelectorAll("nav button")) {
   const key = btn.id.split("-")[0];
   btn.prepend(icon(key));
 }
-$("monthly-open").onclick = () => { showMonths(); $("monthly").showModal(); };
+$("monthly-open").onclick = () => { showMonths(); openSplitSheet("monthly"); };
 $("month").onchange = renderReport;
 $("trend-open").onclick = () => {
   $("from").max = $("to").max = today();
   if (!$("from").value) $("from").value = monthOffset(today(), -1);
   if (!$("to").value) $("to").value = today();
-  $("trend").showModal();
+  openSplitSheet("trend");
   refreshCharts();
 };
 $("from").onchange = $("to").onchange = refreshCharts;
