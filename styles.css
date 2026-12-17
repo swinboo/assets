@@ -13,7 +13,9 @@ header,.row,.dialog-heading,.dialog-actions,.history-heading,.history-row { disp
 header { padding-bottom:28px }
 .brand { display:flex; gap:9px; align-items:center; font-size:18px }
 .brand i { width:23px; height:13px; border-radius:5px; background:#728fff; box-shadow:0 -4px #a4b7ff,0 -8px #45d98b; transform:translateY(4px) rotate(-9deg) }
-.hero { position:relative; margin-bottom:24px }
+.hero { position:relative; margin-bottom:24px; touch-action:manipulation; -webkit-user-select:none; user-select:none }
+/* Keep taps on the switch overlay even while individual digits animate. */
+#summary-amount { pointer-events:none }
 .summary-label { display:flex; align-items:center; gap:4px; font-size:15px; color:#ccccd6 }
 #summary-switch::after { content:""; position:absolute; inset:0 54px 0 0 }
 #privacy { position:relative; vertical-align:middle; padding:6px; line-height:0 }
@@ -62,13 +64,13 @@ nav button { display:grid; place-items:center; flex:1; height:44px; color:#f5f5f
 nav svg { width:24px; height:24px; stroke-width:2.8 }
 #stats-open svg { stroke-width:3.3 }
 #more-open svg { stroke-width:4 }
-dialog,.picker-panel { position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,510px); max-width:100%; max-height:94dvh; background:#19191c; border:0; border-radius:28px 28px 0 0; color:inherit; padding:20px 18px max(20px,env(safe-area-inset-bottom)); overscroll-behavior:contain }
+dialog,.sheet-panel { position:fixed; inset:auto 0 0; margin:0 auto; width:min(100%,510px); max-width:100%; max-height:94dvh; background:#19191c; border:0; border-radius:28px 28px 0 0; color:inherit; padding:20px 18px max(20px,env(safe-area-inset-bottom)); overscroll-behavior:contain }
 /* The whole viewport receives taps, including above the visible panel. */
-#picker { inset:0; width:100%; height:100dvh; max-height:none; padding:0; overflow:hidden; border-radius:0; background:transparent }
-#picker::before { display:none }
-.picker-panel { position:absolute; overflow:auto }
+dialog.sheet-shell { inset:0; width:100%; height:100dvh; max-height:none; padding:0; overflow:hidden; border-radius:0; background:transparent }
+dialog.sheet-shell::before { display:none }
+.sheet-panel { position:absolute; overflow:auto }
 dialog::backdrop { background:#000a }
-dialog::before,.picker-panel::before { content:""; display:block; width:44px; height:5px; background:#525259; border-radius:9px; margin:-9px auto 14px }
+dialog::before,.sheet-panel::before { content:""; display:block; width:44px; height:5px; background:#525259; border-radius:9px; margin:-9px auto 14px }
 .dialog-heading { margin-bottom:20px }
 .icon-button,.close { background:#303036; border-radius:50%; width:38px; height:38px; font-size:23px; flex:none }
 summary::-webkit-details-marker { display:none }
@@ -103,7 +105,7 @@ canvas { display:block; width:100%; height:230px; margin-top:15px; touch-action:
 .panel h2 { font-size:26px; margin:3px 0 }
 .panel strong { color:var(--accent); font-size:14px }
 @media(max-width:360px) {
-  main,dialog,.picker-panel { padding-inline:12px }
+  main,dialog,.sheet-panel { padding-inline:12px }
   .group-head { gap:6px; padding:13px 10px }
   .account-row { padding:11px; gap:8px }
   .account-row b { font-size:16px }
@@ -151,12 +153,12 @@ input[type=checkbox]:checked::before { transform:translateX(20px) }
 .dots { color:#414141; letter-spacing:2px; display:block; line-height:14px }
 #allocation,#detail { padding:0; background:black; height:94dvh }
 #allocation::before,#detail::before { display:none }
-#allocation[open] { display:flex; flex-direction:column; height:100dvh; max-height:100dvh; border-radius:0 }
+#allocation[open] { display:flex; flex-direction:column; height:100dvh; max-height:100dvh; border-radius:0; overflow:hidden; overscroll-behavior:none }
 #allocation .dialog-heading { margin:calc(16px + env(safe-area-inset-top)) 16px 10px }
 #allocation h2 { font-size:18px; font-weight:500 }
 dialog :is(h2, #account-title, #options)[tabindex="-1"]:focus { outline:none }
 #allocation .close { font:32px/1 Arial; background:#191919; width:44px; height:44px }
-#allocation-content { flex:1; display:flex; min-height:240px }
+#allocation-content { flex:1; display:flex; min-height:0; container-type:size }
 .asset-stack { flex:1; min-width:0; display:flex; flex-direction:column }
 .debt-track { width:24%; position:relative; container-type:inline-size }
 .debt-ratio { position:absolute; inset:auto 0 0; width:100%; height:var(--ratio); min-height:1px; text-align:left; color:black; container-type:size }
@@ -173,15 +175,26 @@ dialog :is(h2, #account-title, #options)[tabindex="-1"]:focus { outline:none }
 #allocation .share.compact { min-height:30px; display:flex; gap:6px; align-items:center; padding-inline:14px }
 #allocation .share.compact b,#allocation .share.compact span { position:static; font-size:16px }
 #allocation .share.compact b { font-size:22px }
-#allocation .share.compact::before { border-top-right-radius:22px }
+#allocation .share.compact::before { border-top-right-radius:var(--compact-radius) }
 
 #allocation-content p { margin:auto }
 #allocation .share { display:block; position:relative; isolation:isolate; border:0; padding:0; min-height:88px; color:black }
+.asset-stack { --compact-radius:22px }
 .share::before { content:""; position:absolute; inset:0 0 -32px; background:var(--color); z-index:-1; border-top-right-radius:32px }
+/* Only extend far enough to fill the next block's rounded corner. */
+.share:has(+ .compact)::before { bottom:calc(-1 * var(--compact-radius)) }
 .share:last-child::before { bottom:0 }
 .share b,.share span { display:block; position:absolute; left:16px; top:10px }
 .share b { font-size:46px; font-weight:500; line-height:1.12 }
 .share span { top:60px; font-size:17px }
+/* Four full-size categories need 4 × 88px. Use inline labels in short views. */
+@container (height < 352px) {
+  #allocation .share { display:flex; align-items:center; gap:6px; padding-inline:14px; min-height:30px }
+  #allocation .share b,#allocation .share span { position:static; font-size:16px }
+  #allocation .share b { font-size:22px }
+  #allocation .share::before { border-top-right-radius:var(--compact-radius) }
+  .share:not(:last-child)::before { bottom:calc(-1 * var(--compact-radius)) }
+}
 #detail { border-radius:36px 36px 0 0; padding-bottom:env(safe-area-inset-bottom) }
 .detail-top { background:#323232; padding:16px 8% 28px; position:relative }
 .detail-top>.row:first-child { margin-inline:-4% }
@@ -281,8 +294,15 @@ dialog :is(h2, #account-title, #options)[tabindex="-1"]:focus { outline:none }
 .quick-menu button:hover,.quick-menu button:focus-visible,nav button:open { background:#35353b }
 .quick-menu svg { color:var(--accent); width:20px }
 body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open) #more-open { background:#34394d; color:#bfceff }
-#breakdown,#flows,#journal,#editor.quick-balance { max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top) - 12px)); overflow:auto }
-:is(#flows,#journal,#editor.quick-balance) .dialog-heading { position:sticky; top:0; z-index:1; background:#19191c }
+#breakdown,#editor.quick-balance { max-height:min(90dvh,calc(100dvh - env(safe-area-inset-top) - 12px)); overflow:auto }
+/* Keep scrolling content clipped below the handle and heading. */
+.split-panel {
+  --sheet-height:min(90dvh,calc(100dvh - env(safe-area-inset-top) - 12px));
+  display:flex; flex-direction:column; max-height:var(--sheet-height); overflow:hidden;
+}
+:is(#settings,#journal) .split-panel { height:var(--sheet-height) }
+.split-panel::before,.split-panel .dialog-heading { flex:none }
+.sheet-body { min-height:0; overflow:auto; overscroll-behavior:contain }
 #editor.quick-balance .dialog-actions { display:none }
 #journal .history-row { text-align:left; font-size:15px; align-items:flex-start }
 #journal .history-row div:last-child { text-align:right; max-width:52% }
@@ -476,6 +496,8 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
 .grip { touch-action:none; cursor:grab; color:#a9a9b4; font-size:26px }
 #order-error { color:#ff99a7 }
 dialog.pulling,dialog.drag-exit,dialog.drag-exit::backdrop { transition:none!important }
+#allocation.swiping { transition:none; pointer-events:none }
+#allocation.swiping::backdrop { animation:none; opacity:var(--shade,0); transition:opacity .18s ease }
 dialog[data-closing] { pointer-events:none }
 #detail .detail-top::before { content:""; position:absolute; top:9px; left:calc(50% - 20px); width:40px; height:4px; border-radius:3px; background:#646469 }
 .entry-item { --pull:0px }

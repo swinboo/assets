@@ -279,6 +279,7 @@ function renderSummary() {
   $("summary-switch").setAttribute("aria-label", label + " CNY，切换至" + next.label);
   $("summary-amount").textContent = money(series.at(-1)?.[key] ?? 0);
 }
+$("summary-switch").ondblclick = event => event.preventDefault();
 $("summary-switch").onclick = () => {
   const amount = $("summary-amount");
   const previous = amount.textContent;
@@ -1318,12 +1319,16 @@ for (const button of document.querySelectorAll(".quick-menu button")) {
   button.setAttribute("aria-haspopup","dialog");
   button.addEventListener("click",()=>button.parentElement.hidePopover());
 }
-$("settings-open").onclick = () => $("settings").showModal();
+function openSplitSheet(id) {
+  const sheet = $(id);
+  sheet.showModal();
+  sheet.querySelector(".sheet-body").scrollTop = 0;
+}
+$("settings-open").onclick = () => openSplitSheet("settings");
 $("journal-open").onclick = () => {
   $("journal-search").value = "";
   renderJournal();
-  $("journal").showModal();
-  $("journal").scrollTop = 0;
+  openSplitSheet("journal");
 };
 $("journal-search").oninput = renderJournal;
 function signedMoney(cents) {
@@ -1362,8 +1367,7 @@ function renderJournal() {
 let flowKind = 0, flowRange = 1;
 $("flows-open").onclick = () => {
   renderFlows();
-  $("flows").showModal();
-  $("flows").scrollTop = 0;
+  openSplitSheet("flows");
 };
 for (const id of ["flow-kind","flow-range"]) {
   const buttons = [...$(id).children];

@@ -59,6 +59,65 @@ function revealAllocation(rail) {
     {clipPath:"inset(0px 0px 0px 0px round 0 0 0 0)"}],{duration:520,easing:settle});
 }
 
+function setupAllocationSwipe() {
+  const page=$("allocation");
+  let gesture;
+  const position = progress => "translate3d("+((progress-1)*100)+"%,0,0)";
+  function finish(cancel, time) {
+    const g=gesture;
+    gesture=null;
+    if (!g?.active) return;
+    const velocity=time-g.time<100 ? g.velocity : 0;
+    const enter=!cancel && velocity>-.5 &&
+      (g.progress>=.35 || (g.dx>=48 && velocity>.5));
+    const end=enter ? 1 : 0;
+    const duration=reduceMotion.matches ? 0 : 180+220*Math.abs(end-g.progress);
+    page.style.setProperty("--shade",end);
+    const slide=page.animate([{transform:position(g.progress)},{transform:position(end)}],
+      {duration,easing:settle,fill:"forwards"});
+    slide.onfinish=()=>{
+      if (!enter) page.close();
+      page.classList.remove("swiping");
+      page.style.removeProperty("transform");
+      page.style.removeProperty("--shade");
+      slide.cancel();
+    };
+  }
+  document.addEventListener("touchstart",e=>{
+    if (e.touches.length!==1) return finish(true);
+    if (e.target.closest("dialog,nav,.quick-menu,input,select,textarea") ||
+        document.querySelector("dialog[open],.quick-menu:popover-open")) return;
+    const t=e.touches[0];
+    gesture={x:t.clientX,y:t.clientY,dx:0,time:e.timeStamp};
+  },{passive:true});
+  document.addEventListener("touchmove",e=>{
+    const g=gesture;
+    if (!g) return;
+    if (e.touches.length!==1 || !e.cancelable) return finish(true);
+    const t=e.touches[0], dx=t.clientX-g.x, dy=t.clientY-g.y;
+    if (!g.active) {
+      if (Math.hypot(dx,dy)<10) return;
+      if (dx<=Math.abs(dy)*1.4 || document.querySelector("dialog[open]")) return finish(true);
+      g.active=true;
+      page.classList.add("swiping");
+      page.showModal();
+      g.width=page.offsetWidth;
+    }
+    e.preventDefault();
+    g.velocity=(dx-g.dx)/Math.max(e.timeStamp-g.time,1);
+    g.time=e.timeStamp;
+    g.dx=dx;
+    g.progress=Math.min(1,Math.max(0,dx/g.width));
+    page.style.transform=position(g.progress);
+    page.style.setProperty("--shade",g.progress);
+  },{passive:false});
+  document.addEventListener("touchend",e=>{
+    if (gesture?.active && e.cancelable) e.preventDefault();
+    finish(false,e.timeStamp);
+  },{passive:false});
+  document.addEventListener("touchcancel",()=>finish(true));
+}
+
 function transitionChart(canvas,key,paint) {
   const previous=canvas.dataset.period;
   canvas.dataset.period=key;
@@ -220,6 +279,7 @@ function openOrder(account) {
 }
 
 function setupSheets() {
+  setupAllocationSwipe();
   // Start on a non-interactive heading. Tab still reaches the first action.
   for (const title of document.querySelectorAll("dialog .dialog-heading h2, #account-title")) {
     title.tabIndex = -1;
@@ -239,7 +299,8 @@ function setupSheets() {
   }, true);
 
   for (const sheet of document.querySelectorAll("dialog:not(#allocation):not(#pin-panel)")) {
-    const panel = sheet.querySelector(".picker-panel") || sheet;
+    const panel = sheet.querySelector(".sheet-panel") || sheet;
+    const scroller = panel.querySelector(".sheet-body") || panel;
     const outside = (x,y) => {
       const rect = panel.getBoundingClientRect();
       return x < rect.left || x >= rect.right || y < rect.top || y >= rect.bottom;
@@ -271,7 +332,7 @@ function setupSheets() {
       if (outside(x,y) || sheet.classList.contains("bank-menu") || sheet.dataset.closing ||
           target.closest("input,textarea,select,button,canvas,.grip,a,summary,[contenteditable]")) return;
       const header=target.closest(".dialog-heading,.detail-top") || y-panel.getBoundingClientRect().top<42;
-      if (!header && (panel.scrollTop>0 || target.closest("#order-list,#options"))) return;
+      if (!header && (scroller.scrollTop>0 || target.closest("#order-list,#options"))) return;
       if (target.closest(".detail-top")?.scrollTop>0) return;
       pull={x,y,dy:0,last:y,time:performance.now(),velocity:0};
     };
@@ -280,6 +341,11 @@ function setupSheets() {
       const delta=y-pull.y;
       if (!pull.dy) {
         if (Math.abs(delta)<5 && Math.abs(x-pull.x)<5) return;
+        if (event.cancelable && x-pull.x>Math.abs(delta)*1.4) {
+          event.preventDefault();
+          pull=null;
+          return;
+        }
         if (delta<=0 || Math.abs(x-pull.x)>delta || !event.cancelable) {pull=null;return;}
         animation?.cancel();
         sheet.classList.add("pulling");

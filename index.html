@@ -82,8 +82,8 @@
       <div id="rank-bars" role="group" aria-label="账户金额排名"></div>
     </div>
   </dialog>
-  <dialog id="picker" aria-labelledby="picker-title">
-    <div class="picker-panel">
+  <dialog id="picker" class="sheet-shell" aria-labelledby="picker-title">
+    <div class="sheet-panel">
       <div class="dialog-heading"><h2 id="picker-title">添加账户</h2><button class="close" aria-label="关闭">×</button></div>
       <div id="choices"></div>
     </div>
@@ -96,46 +96,58 @@
     <p id="period"></p><div id="comparison"></div><canvas id="chart" aria-label="资产对比趋势"></canvas>
     <div id="readout"></div>
   </dialog>
-  <dialog id="flows" aria-labelledby="flows-title">
-    <div class="dialog-heading"><h2 id="flows-title">收支统计</h2><button class="close" aria-label="关闭">×</button></div>
-    <div class="segmented" id="flow-kind"><button aria-pressed="true">流动资金</button><button>投资变动</button></div>
-    <div class="segmented" id="flow-range"><button>5 周</button><button aria-pressed="true">6 个月</button><button>1 年</button><button>年初至今</button><button>4 年</button></div>
-    <div id="flow-summary"></div>
-  </dialog>
-  <dialog id="journal" aria-labelledby="journal-title">
-    <div class="dialog-heading"><h2 id="journal-title">历史记录</h2><button class="close" aria-label="关闭">×</button></div>
-    <input type="search" placeholder="搜索账户名称" id="journal-search" aria-label="搜索账户名称">
-    <div id="journal-rows"></div>
-  </dialog>
-  <dialog id="settings" aria-labelledby="settings-title">
-    <div class="dialog-heading"><h2 id="settings-title">设置</h2><button class="close" aria-label="关闭">×</button></div>
-    <label class="row panel">隐藏金额<input type="checkbox" id="mask-setting"></label>
-    <label class="row panel">打开账本时收起全部分组<input type="checkbox" id="fold-setting"></label>
-    <button class="panel row" id="pin-settings"><span>设置密码</span><span aria-hidden="true">›</span></button>
-    <label id="auto-lock-row" class="panel row" hidden>自动锁定
-      <select id="auto-lock" aria-label="自动锁定">
-        <option value="0">立即</option>
-        <option value="30" selected>30 秒</option>
-        <option value="60">1 分钟</option>
-        <option value="300">5 分钟</option>
-        <option value="-1">仅重新启动时</option>
-      </select>
-    </label>
-    <p id="pin-status" role="status" hidden></p>
-    <p>设置仅保存在当前设备的个人账本中。</p>
-    <section id="install-info" hidden>
-      <div class="row"><h3>资产簿 · 主屏幕应用</h3>
-        <button id="check-update" class="secondary" disabled>检查更新</button>
+  <dialog id="flows" class="sheet-shell" aria-labelledby="flows-title">
+    <div class="sheet-panel split-panel">
+      <div class="dialog-heading"><h2 id="flows-title">收支统计</h2><button class="close" aria-label="关闭">×</button></div>
+      <div class="sheet-body">
+        <div class="segmented" id="flow-kind"><button aria-pressed="true">流动资金</button><button>投资变动</button></div>
+        <div class="segmented" id="flow-range"><button>5 周</button><button aria-pressed="true">6 个月</button><button>1 年</button><button>年初至今</button><button>4 年</button></div>
+        <div id="flow-summary"></div>
       </div>
-      <dl class="release-info">
-        <div><dt>应用版本</dt><dd id="app-version">本地预览</dd></div>
-        <div><dt>更新时间</dt><dd id="release-time">—</dd></div>
-      </dl>
-      <p id="offline-state" role="status">正在准备离线资源…</p>
-      <p id="install-help">在 iPhone 上用 Safari 打开，轻点「分享」→「添加到主屏幕」，再从主屏幕打开。</p>
-      <p>请在安装后开始记账。账本仅存在当前设备，浏览器与主屏幕应用的数据可能彼此独立。清除网站数据或移除应用可能丢失记录。</p>
-    </section>
-    <p id="settings-error" role="alert" hidden></p>
+    </div>
+  </dialog>
+  <dialog id="journal" class="sheet-shell" aria-labelledby="journal-title">
+    <div class="sheet-panel split-panel">
+      <div class="dialog-heading"><h2 id="journal-title">历史记录</h2><button class="close" aria-label="关闭">×</button></div>
+      <div class="sheet-body">
+        <input type="search" placeholder="搜索账户名称" id="journal-search" aria-label="搜索账户名称">
+        <div id="journal-rows"></div>
+      </div>
+    </div>
+  </dialog>
+  <dialog id="settings" class="sheet-shell" aria-labelledby="settings-title">
+    <div class="sheet-panel split-panel">
+      <div class="dialog-heading"><h2 id="settings-title">设置</h2><button class="close" aria-label="关闭">×</button></div>
+      <div class="sheet-body">
+        <label class="row panel">隐藏金额<input type="checkbox" id="mask-setting"></label>
+        <label class="row panel">打开账本时收起全部分组<input type="checkbox" id="fold-setting"></label>
+        <button class="panel row" id="pin-settings"><span>设置密码</span><span aria-hidden="true">›</span></button>
+        <label id="auto-lock-row" class="panel row" hidden>自动锁定
+          <select id="auto-lock" aria-label="自动锁定">
+            <option value="0">立即</option>
+            <option value="30" selected>30 秒</option>
+            <option value="60">1 分钟</option>
+            <option value="300">5 分钟</option>
+            <option value="-1">仅重新启动时</option>
+          </select>
+        </label>
+        <p id="pin-status" role="status" hidden></p>
+        <p>设置仅保存在当前设备的个人账本中。</p>
+        <section id="install-info" hidden>
+          <div class="row"><h3>资产簿 · 主屏幕应用</h3>
+            <button id="check-update" class="secondary" disabled>检查更新</button>
+          </div>
+          <dl class="release-info">
+            <div><dt>应用版本</dt><dd id="app-version">本地预览</dd></div>
+            <div><dt>更新时间</dt><dd id="release-time">—</dd></div>
+          </dl>
+          <p id="offline-state" role="status">正在准备离线资源…</p>
+          <p id="install-help">在 iPhone 上用 Safari 打开，轻点「分享」→「添加到主屏幕」，再从主屏幕打开。</p>
+          <p>请在安装后开始记账。账本仅存在当前设备，浏览器与主屏幕应用的数据可能彼此独立。清除网站数据或移除应用可能丢失记录。</p>
+        </section>
+        <p id="settings-error" role="alert" hidden></p>
+      </div>
+    </div>
   </dialog>
   <dialog id="monthly">
     <div class="dialog-heading"><h2>资产月报</h2><button class="close" aria-label="关闭">×</button></div>
