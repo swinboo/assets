@@ -68,15 +68,19 @@ function setupAllocationSwipe() {
     gesture=null;
     if (!g?.active) return;
     const velocity=time-g.time<100 ? g.velocity : 0;
-    const enter=!cancel && velocity>-.5 &&
-      (g.progress>=.35 || (g.dx>=48 && velocity>.5));
-    const end=enter ? 1 : 0;
+    const complete=!cancel && velocity>-.5 &&
+      (g.dx>=g.width*.35 || (g.dx>=48 && velocity>.5));
+    const end=Number(complete ? !g.returning : g.returning);
     const duration=reduceMotion.matches ? 0 : 180+220*Math.abs(end-g.progress);
     page.style.setProperty("--shade",end);
     const slide=page.animate([{transform:position(g.progress)},{transform:position(end)}],
       {duration,easing:settle,fill:"forwards"});
     slide.onfinish=()=>{
-      if (!enter) page.close();
+      if (!end) {
+        page.close();
+        // Finish the native close before restoring the normal exit transition.
+        getComputedStyle(page).display;
+      }
       page.classList.remove("swiping");
       page.style.removeProperty("transform");
       page.style.removeProperty("--shade");
@@ -85,29 +89,36 @@ function setupAllocationSwipe() {
   }
   document.addEventListener("touchstart",e=>{
     if (e.touches.length!==1) return finish(true);
-    if (e.target.closest("dialog,nav,.quick-menu,input,select,textarea") ||
-        document.querySelector("dialog[open],.quick-menu:popover-open")) return;
+    const returning=page.open;
+    if (page.classList.contains("swiping") || page.dataset.closing ||
+        document.querySelector("dialog[open]:not(#allocation),.quick-menu:popover-open") ||
+        e.target.closest("nav,.quick-menu,input,select,textarea") ||
+        (returning && !page.contains(e.target))) return;
     const t=e.touches[0];
-    gesture={x:t.clientX,y:t.clientY,dx:0,time:e.timeStamp};
+    gesture={x:t.clientX,y:t.clientY,dx:0,time:e.timeStamp,returning};
   },{passive:true});
   document.addEventListener("touchmove",e=>{
     const g=gesture;
     if (!g) return;
     if (e.touches.length!==1 || !e.cancelable) return finish(true);
-    const t=e.touches[0], dx=t.clientX-g.x, dy=t.clientY-g.y;
+    const t=e.touches[0], dx=g.returning ? g.x-t.clientX : t.clientX-g.x, dy=t.clientY-g.y;
     if (!g.active) {
       if (Math.hypot(dx,dy)<10) return;
-      if (dx<=Math.abs(dy)*1.4 || document.querySelector("dialog[open]")) return finish(true);
+      if (dx<=Math.abs(dy)*1.4 || page.open!==g.returning ||
+          document.querySelector("dialog[open]:not(#allocation)")) return finish(true);
       g.active=true;
       page.classList.add("swiping");
-      page.showModal();
+      if (!g.returning) page.showModal();
       g.width=page.offsetWidth;
     }
     e.preventDefault();
-    g.velocity=(dx-g.dx)/Math.max(e.timeStamp-g.time,1);
+    const speed=(dx-g.dx)/Math.max(e.timeStamp-g.time,1);
+    g.velocity=g.velocity==null || speed*g.velocity<0 || e.timeStamp-g.time>100
+      ? speed : .6*g.velocity+.4*speed;
     g.time=e.timeStamp;
     g.dx=dx;
-    g.progress=Math.min(1,Math.max(0,dx/g.width));
+    const distance=Math.min(1,Math.max(0,dx/g.width));
+    g.progress=g.returning ? 1-distance : distance;
     page.style.transform=position(g.progress);
     page.style.setProperty("--shade",g.progress);
   },{passive:false});
