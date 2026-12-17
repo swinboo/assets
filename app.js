@@ -111,6 +111,13 @@ function expandPanel(button, expanded) {
   button.setAttribute("aria-expanded",expanded);
   button.nextElementSibling.inert = !expanded;
 }
+function expandOnlyGroup(key) {
+  for (const other of Object.keys(categories)) {
+    if (other === key) collapsed.delete(other);
+    else collapsed.add(other);
+  }
+}
+
 function renderGroups() {
   const list = $("account-list");
   list.replaceChildren();
@@ -127,9 +134,15 @@ function renderGroups() {
     rail.setAttribute("aria-label", group.label + "，查看资产分配比");
     rail.setAttribute("aria-haspopup", "dialog");
     const head = action(block, "", () => {
-      if (collapsed.has(key)) collapsed.delete(key);
-      else collapsed.add(key);
-      expandPanel(head,!collapsed.has(key));
+      if (collapsed.has(key)) {
+        expandOnlyGroup(key);
+        for (const button of list.querySelectorAll(".group-head")) {
+          expandPanel(button,button === head);
+        }
+      } else {
+        collapsed.add(key);
+        expandPanel(head,false);
+      }
     }, "group-head");
     const newest = items.map(a=>a.records.at(-1)).filter(Boolean).sort((a,b)=>a.day.localeCompare(b.day)).at(-1);
     const title = element("div","group-title");
@@ -519,7 +532,7 @@ form.addEventListener("submit", async event => {
   }
   try {
     await persist(next);
-    collapsed.delete(account.category);
+    expandOnlyGroup(account.category);
     editor.close();
     $("picker").close();
     $("provider-picker").close();

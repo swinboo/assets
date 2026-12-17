@@ -142,13 +142,14 @@ input[type=checkbox]:checked::before { transform:translateX(20px) }
 .group { margin-bottom:8px }
 .group:not(:last-child) .allocation-rail { bottom:-38px; border-radius:0 30px 0 0 }
 .group .group-head { display:block }
-.group-title { display:flex; align-items:center; gap:6px }
-.group-head[aria-expanded=false] .group-title small { display:none }
+.group-title { display:flex; align-items:center; gap:6px; min-height:28px }
+.group-title small { overflow:hidden; max-width:5em }
+.group-head[aria-expanded=false] .group-title small { opacity:0; visibility:hidden; max-width:0 }
 .group .group-head[aria-expanded=false] { background:#191919; color:#ddd }
 .group-summary>div { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:10px }
 .group-head .group-summary small { color:#99999f; overflow:hidden; text-overflow:ellipsis; margin-top:4px }
 .group-summary .dots { text-align:left }
-.picker-group { overflow-anchor:none }
+.picker-group,#account-list { overflow-anchor:none }
 .fold-panel,.group-summary { display:grid; grid-template-rows:0fr; opacity:0 }
 .fold-content,.group-summary>div { min-height:0; overflow:hidden }
 [aria-expanded=true]+.fold-panel,[aria-expanded=false]>.group-summary { grid-template-rows:1fr; opacity:1 }
@@ -446,6 +447,11 @@ body:has(#stats-menu:popover-open) #stats-open,body:has(#more-menu:popover-open)
   :root { --settle:cubic-bezier(.22,.72,.22,1); --fold:.44s var(--settle) }
   .fold-panel,.group-summary { transition:grid-template-rows var(--fold),opacity .28s ease,visibility .35s }
   .group-head { transition:background-color .34s ease,color .3s ease }
+  #account-list { --fold:.52s cubic-bezier(.32,.08,.18,1) }
+  .group .group-head { transition:background-color var(--fold),color var(--fold),opacity .16s ease }
+  .group .group-head:active { opacity:.9 }
+  .group-title small { transition:opacity .28s ease,visibility .28s,max-width var(--fold) }
+  .group .fold-panel,.group-summary { transition:grid-template-rows var(--fold),opacity .36s ease,visibility .36s }
   .arrow { transition:transform var(--fold) }
   input[type=checkbox]::before { transition:transform .28s var(--settle) }
   input[type=checkbox],.segmented button,nav button { transition:background-color .24s,color .24s }
