@@ -543,6 +543,14 @@ html.ledger-covered :is(main > *, dialog, [popover], #toast) {
 #pin-panel { margin:auto; max-height:100dvh; height:100dvh; border-radius:0; background:#050506; padding:max(env(safe-area-inset-top),6dvh) 28px max(12px,env(safe-area-inset-bottom)) }
 #pin-panel::before { display:none }
 #pin-panel::backdrop { background:#050506 }
+#pin-panel[open][data-locked] {
+  display:flex;
+  flex-direction:column;
+  padding-top:max(12px,env(safe-area-inset-top));
+  overflow-y:auto;
+}
+#pin-panel[data-locked] #pin-form { flex:none; width:100% }
+#pin-panel[data-locked] #pin-pad { margin-bottom:0 }
 #pin-form { max-width:360px; margin:auto; text-align:center }
 #pin-form svg { display:block; margin:auto; width:36px; height:36px; color:var(--accent) }
 #pin-title { text-align:center; font-size:22px; margin:16px 0 30px }
