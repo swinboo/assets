@@ -58,6 +58,7 @@ h2 { font-size:19px; overflow-wrap:anywhere }
 .account-row b { color:var(--color); font-size:18px }
 .account-row strong { font-weight:500 }
 small { display:block; color:var(--soft); font-size:12px }
+.excluded-badge { width:fit-content; flex:none; margin-top:2px; padding:1px 5px; border-radius:4px; background:#3d455e; color:#e2e7fa; font-size:11px; font-weight:500; line-height:1.4; white-space:nowrap }
 .empty { width:100%; padding:35px 10px; background:var(--card); border-radius:18px; color:var(--accent) }
 /* On iOS a home-screen app can initially be one status bar shorter than 100vh.
    Give WebKit a full-height root without fixing the scrollable content. */
@@ -84,6 +85,9 @@ dialog.sheet-shell { inset:0; width:100%; height:100dvh; max-height:none; paddin
 dialog.sheet-shell::before { display:none }
 .sheet-panel { position:absolute; overflow:auto }
 dialog::backdrop { background:#000a }
+/* A nested sheet can receive focus or a delegated tap on its rounded surface. */
+dialog,.sheet-panel,.dialog-heading,.detail-top { -webkit-tap-highlight-color:transparent }
+dialog:focus,.sheet-panel:focus { outline:none }
 dialog::before,.sheet-panel::before { content:""; display:block; width:44px; height:5px; background:#525259; border-radius:9px; margin:-9px auto 14px }
 .dialog-heading { margin-bottom:20px }
 .icon-button,.close { background:#303036; border-radius:50%; width:38px; height:38px; font-size:23px; flex:none }
@@ -260,7 +264,9 @@ dialog :is(h2, #account-title, #options)[tabindex="-1"]:focus { outline:none }
 
 
 #editor.bank-form { padding:0 16px calc(24px + env(safe-area-inset-bottom)); background:#19191b }
-.bank-form::before,.bank-form #editor-title,.bank-form #preferences>small,.bank-form .dialog-actions { display:none }
+.bank-form::before,.bank-form #preferences>small,.bank-form .dialog-actions { display:none }
+/* Keep the autofocus target available without adding a visible title. */
+.bank-form #editor-title { position:absolute; width:1px; height:1px; margin:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap }
 #editor.bank-form .dialog-heading { background:#19191b; top:0; z-index:2; margin:0; padding-top:16px }
 .bank-form #classification { padding:8px 14px 12px }
 .bank-form #classification small { color:white; font-size:15px }

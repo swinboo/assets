@@ -51,7 +51,7 @@ function notify(content) {
 let masked = false;
 
 let series = [];
-let chartSeries = [];
+const countedAccounts = () => personal.accounts.filter(account => account.included !== false);
 let selectedProvider = "";
 let pair = 0;
 let range = 1;
@@ -123,6 +123,10 @@ function expandOnlyGroup(key) {
   }
 }
 
+function excludedBadge() {
+  return element("small","excluded-badge","不统计");
+}
+
 function renderGroups() {
   const list = $("account-list");
   list.replaceChildren();
@@ -166,7 +170,10 @@ function renderGroups() {
       const row = action(rows, "", () => openDetail(account.id), "account-row");
       const info = element("div");
       const amount = element("div");
-      info.append(element("strong", "", account.name), element("small", "", [holdingText(last) || (account.provider && account.provider !== account.name ? account.provider : account.subtype), account.schedule && "自动记", account.included === false && "不计入图表"].filter(Boolean).join(" · ")));
+      const subtitle = holdingText(last) || (account.provider && account.provider !== account.name ? account.provider : account.subtype);
+      info.append(element("strong", "", account.name), account.included === false
+        ? excludedBadge()
+        : element("small", "", [subtitle, account.schedule && "自动记"].filter(Boolean).join(" · ")));
       amount.append(element("b", "", formatMoney(last.cents)), element("small", "", when(last)));
       amount.firstChild.dataset.amountKey = "account-"+account.id;
       row.append(accountIcon(account), info, amount);
@@ -205,7 +212,7 @@ function renderAllocation(values) {
     area.append(track);
   }
   area.append(stack);
-  if (!values.assets) return stack.append(element("p", "", values.debt ? "计入图表的资产为零，无法计算负债比" : "暂无可分配的资产"));
+  if (!values.assets) return stack.append(element("p", "", values.debt ? "计入统计的资产为零，无法计算负债比" : "暂无可分配的资产"));
 
   for (const [key, group] of Object.entries(categories)) {
     if (group.kind === "debt" || !values[key]) continue;
@@ -231,8 +238,8 @@ function renderBreakdown(key) {
   rankLabels.disconnect();
   const page = $("breakdown");
   const group = categories[key];
-  const accounts = personal.accounts
-    .filter(a => a.category === key && a.included !== false)
+  const accounts = countedAccounts()
+    .filter(a => a.category === key)
     .map(a => ({name:a.name, subtype:a.subtype, cents:latestBalance(a).cents}))
     .filter(a => a.cents > 0)
     .sort((a,b) => b.cents-a.cents);
@@ -349,15 +356,13 @@ $("summary-switch").onclick = () => {
 };
 
 function render() {
-  const { accounts } = personal;
   const previous = captureAmounts();
-  series = timeline(accounts);
+  series = timeline(countedAccounts());
   message($("storage-error"), storageBlocked ? "本机账本读取失败，已暂停写入。请检查浏览器存储权限并刷新。" : "");
   $("privacy").replaceChildren(icon("eye"));
   $("privacy").setAttribute("aria-label", masked ? "显示金额" : "隐藏金额");
   renderSummary();
-  chartSeries = timeline(accounts.filter(account => account.included !== false));
-  renderAllocation(chartSeries.at(-1) || { assets: 0 });
+  renderAllocation(series.at(-1) || { assets: 0 });
   renderGroups();
   rollChanges(previous);
   if ($("breakdown").open) renderBreakdown($("breakdown").dataset.category);
@@ -380,8 +385,8 @@ function draw(canvas, start, end, keys) {
   ctx.scale(ratio, ratio);
   ctx.font = "12px sans-serif";
   ctx.fillStyle = "#a0a0ab";
-  const first = atDay(chartSeries, start);
-  const points = chartSeries.filter(p => p.day > start && p.day <= end);
+  const first = atDay(series, start);
+  const points = series.filter(p => p.day > start && p.day <= end);
   if (first) points.unshift({ ...first, day: start });
   if (!points.length || masked) {
     ctx.textAlign = "center";
@@ -414,7 +419,7 @@ function draw(canvas, start, end, keys) {
     canvas.onpointermove = event => {
       const fraction = Math.min(1, Math.max(0, (event.offsetX - left) / (right - left)));
       const day = dayOffset(start, Math.round(fraction * duration / 86400000));
-      const value = atDay(chartSeries, day);
+      const value = atDay(series, day);
       $("readout").textContent = day + "　" + (value ? keys.map(k => labels[k] + " " + money(value[k])).join("　") : "暂无数据");
     };
   }
@@ -453,8 +458,8 @@ function refreshCharts() {
   $("chart").hidden = !valid;
   $("period").textContent = valid ? start + " 至 " + end : "请选择有效的起止日期，结束日期不能晚于今天。";
   if (!valid) return;
-  const initial = atDay(chartSeries, start);
-  const final = atDay(chartSeries, end);
+  const initial = atDay(series, start);
+  const final = atDay(series, end);
   if (final) for (const key of keys) {
     const line = element("div", "row");
     line.style.color = colors[key];
@@ -959,6 +964,7 @@ function openDetail(id) {
   const last = latestBalance(account);
   detail.style.setProperty("--color", categories[account.category].color);
   $("account-title").replaceChildren(accountIcon(account),document.createTextNode(account.name));
+  if (account.included === false) $("account-title").append(excludedBadge());
   $("current").textContent = "¥ " + formatMoney(last.cents);
   rollAmount($("current"),previous);
   $("adjust").textContent = last.quantity != null ? "增减份额" : "增减金额";
@@ -1463,7 +1469,7 @@ function renderFlows() {
   });
   const kind = flowKind ? "investment" : "cash";
   let up=0, down=0;
-  for (const account of personal.accounts) {
+  for (const account of countedAccounts()) {
     if (account.category !== kind) continue;
     const records = account.records;
     for (let i=records.length-1;i>0;i--) {
