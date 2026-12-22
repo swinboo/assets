@@ -1375,14 +1375,17 @@ function resetGroups(fold = foldOnOpen) {
   collapsed.clear();
   if (fold) for (const key of Object.keys(categories)) collapsed.add(key);
 }
-// A cached standalone page can be restored without running initialize again.
-// A normal foreground switch only fires visibilitychange and keeps manual folds.
-window.addEventListener("pageshow", event => {
-  if (!event.persisted || !(navigator.standalone || matchMedia("(display-mode: standalone)").matches)) return;
+function foldRestoredGroups() {
   $("fold-setting").checked = foldOnOpen;
-  if (!foldOnOpen || document.querySelector("main").hidden) return;
+  if (!foldOnOpen || document.querySelector("main").hidden || collapsed.size === Object.keys(categories).length) return;
   resetGroups();
   renderGroups();
+}
+// A visibility change alone is a normal app switch. Only reset on page
+// presentation or a successful unlock, including when iOS reuses this page.
+window.addEventListener("pageshow", event => {
+  if (event.persisted || navigator.standalone || matchMedia("(display-mode: standalone)").matches)
+    foldRestoredGroups();
 });
 $("fold-setting").onchange = async () => {
   const fold = $("fold-setting").checked;
@@ -1510,7 +1513,7 @@ function renderFlows() {
 async function initialize() {
   try {
     const pin = await AssetDB.connect();
-    await setupPin(pin);
+    await setupPin(pin, foldRestoredGroups);
     const data = await AssetDB.open();
     personal = data.book;
     masked = data.prefs.masked;

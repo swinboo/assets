@@ -10,7 +10,7 @@ async function pinHash(pin, salt) {
 }
 
 // Gate the initial ledger read. The PIN verifier is separate from exportable preferences.
-function setupPin(saved) {
+function setupPin(saved, onUnlock) {
   const panel = $("pin-panel"), form = $("pin-form"), settings = $("pin-settings");
   const input = $("pin-entry"), cancel = $("pin-cancel"), error = $("pin-error");
   let locked = !!saved, release;
@@ -170,6 +170,7 @@ function setupPin(saved) {
           return;
         }
         if (!locked) return promptPin("new");
+        onUnlock();
         locked = false;
         closePanel();
         release();
